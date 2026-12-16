@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');const M=require('./dist/js/model.js');
+const docs=M.fixtures.map(d=>({...d}));
+assert.deepEqual(docs.map(d=>M.inspect(d.text,'10:00 AM').status),['consistent','conflict','conflict']);
+assert.equal(M.verify(docs,'10:00 AM').ok,false);
+docs.forEach(d=>d.text=M.repair(d.text,'10:00 AM'));
+assert.equal(M.verify(docs,'10:00 AM').ok,true);
+assert.equal(M.inspect('No start time is given.','10:00 AM').status,'unknown');
+assert.equal(M.inspect('10:00 AM or 11:00 AM','10:00 AM').status,'unknown');
+assert.equal(M.repair('10:00 AM or 11:00 AM','10:00 AM'),'10:00 AM or 11:00 AM');
+assert.equal(M.inspect('starts at 2:00 pm','02:00 PM').status,'consistent');
+assert.equal(M.verify(docs,'11:00 AM').ok,false);
+docs[1].text='Time to be confirmed';
+assert.equal(M.verify(docs,'10:00 AM').label,'Insufficient evidence');
+assert.equal(M.inspect('10:00 AM, 10:00 am','10:00 AM').status,'consistent');
+console.log('10 assertions passed');

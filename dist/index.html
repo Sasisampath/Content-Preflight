@@ -1,0 +1,158 @@
+<!doctype html>
+<!-- Content Preflight adapts Lumen, an MIT-licensed template by Vantle (vantle.studio). See LICENSE. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Content Preflight | Keep the truth in sync.</title>
+<meta name="description" content="Find contradictory content before AI repeats it. An interactive concept prototype for content teams.">
+<meta name="theme-color" content="#090B10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='5' width='22' height='22' rx='5' fill='%23090B10' stroke='%23E80B5E' stroke-width='2'/%3E%3Cpath d='M10 17l4 4 8-10' fill='none' stroke='%23ff91bf' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/preflight.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas><div class="grain" aria-hidden="true"></div>
+<header class="nav" id="nav">
+  <a href="#top" class="brand" aria-label="Content Preflight home"><span class="mark" aria-hidden="true"><span></span></span>Content<span class="brand-tail">Preflight</span></a>
+  <nav class="nav-links" aria-label="Primary"><a href="#problem">The problem</a><a href="#platform">How it works</a><a href="#demo">Live demo</a></nav>
+  <div class="nav-cta"><a href="#demo" class="btn btn-primary btn-sm magnetic">Try preflight</a></div>
+</header>
+<main id="top">
+<section class="hero" data-gl>
+  <div class="wrap hero-inner">
+    <div class="hero-copy">
+      <span class="product-label" data-hero-fade><span class="tiny-led"></span> Content trust, before the answer</span>
+      <h1 class="display">One fact.<br><span>Three answers.</span></h1>
+      <p class="lead" data-hero-fade>Your content changed. Did everything else? Find outdated and contradictory content before AI repeats it. Inspect, correct, and verify the answer.</p>
+      <div class="hero-ctas" data-hero-fade><a href="#demo" class="btn btn-primary btn-lg magnetic">Try the live demo</a><a href="#platform" class="btn btn-ghost btn-lg">See how it works</a></div>
+      <p class="demo-caption" data-hero-fade>Interactive prototype · fictional event data</p>
+    </div>
+    <div class="hero-universe" aria-label="Three fictional event assets with conflicting times">
+      <div class="orbit-track"></div>
+      <button class="hero-doc hd-a spot" data-open-source="0" aria-label="Inspect website announcing 10 AM">
+        <div class="doc-top"><span class="doc-icon web-icon">WWW</span><span class="doc-kind">Website</span><span class="pill-ok">Current</span></div>
+        <span class="doc-event">Partner Summit</span><strong>10:00 <small>AM</small></strong><div class="doc-lines"><i></i><i></i></div><span class="doc-footer">Approved · 20 Dec</span>
+      </button>
+      <button class="hero-doc hd-b spot" data-open-source="1" aria-label="Inspect brochure announcing 11 AM">
+        <div class="doc-top"><span class="doc-icon">PDF</span><span class="doc-kind">Brochure</span><span class="pill-warn">Conflict</span></div>
+        <span class="doc-event">Partner Summit</span><strong>11:00 <small>AM</small></strong><div class="doc-lines"><i></i><i></i></div><span class="doc-footer">Page 4 · event logistics</span>
+      </button>
+      <button class="hero-doc hd-c spot" data-open-source="2" aria-label="Inspect partner guide announcing 12 PM">
+        <div class="doc-top"><span class="doc-icon">DOC</span><span class="doc-kind">Partner guide</span><span class="pill-warn">Conflict</span></div>
+        <span class="doc-event">Partner Summit</span><strong>12:00 <small>PM</small></strong><div class="doc-lines"><i></i><i></i></div><span class="doc-footer">Section 2 · schedule</span>
+      </button>
+      <div class="universe-label"><span></span> HOVER TO INSPECT · CLICK TO REVIEW</div>
+    </div>
+    <div class="telemetry" data-hero-fade>
+      <div><span>Demo sources</span><b>3 content assets</b></div>
+      <div><span>Approved fact</span><b>10:00 AM</b></div>
+      <div><span>Conflicting sources</span><b class="warn-text">2 / 3</b></div>
+      <div><span>Answer readiness</span><b>Needs review</b></div>
+    </div>
+  </div>
+  <div class="scroll-cue" aria-hidden="true"><i></i>Scroll to explore</div>
+</section>
+<section class="logos" data-gl aria-label="Content sources">
+  <p>One fact can live across dozens of content formats.</p>
+  <div class="marquee"><div class="marquee-track"><span class="logo">● Website pages</span><span class="logo">▤ Sales brochures</span><span class="logo">◫ Partner guides</span><span class="logo">◉ Help centres</span><span class="logo">▧ SOPs</span><span class="logo">▱ Policy documents</span><span class="logo" aria-hidden="true">● Website pages</span><span class="logo" aria-hidden="true">▤ Sales brochures</span><span class="logo" aria-hidden="true">◫ Partner guides</span><span class="logo" aria-hidden="true">◉ Help centres</span><span class="logo" aria-hidden="true">▧ SOPs</span><span class="logo" aria-hidden="true">▱ Policy documents</span></div></div>
+</section>
+<section class="statement" id="problem" data-gl>
+  <div class="wrap">
+    <span class="section-kicker">The problem</span>
+    <p class="fill-text">One updated website. One forgotten brochure. One confident AI answer that gets it wrong.</p>
+    <div class="statement-foot"><span class="signal-icon">!</span><span>Content teams need to know what changed, where it lives, and what an AI assistant might repeat.</span></div>
+  </div>
+</section>
+<section class="morph" id="platform" data-gl>
+  <div class="wrap morph-inner"><div class="stages">
+    <article class="stage on" data-stage="0"><span class="num">Discover</span><h3>See every version.</h3><p>Compare the approved fact against the content scattered across your business. Know exactly which sources still tell a different story.</p><div class="chips"><span class="chip"><i></i>Web pages</span><span class="chip"><i></i>Brochures</span><span class="chip"><i></i>Guides</span></div></article>
+    <article class="stage" data-stage="1"><span class="num">Inspect</span><h3>Don't guess.<br>See the evidence.</h3><p>Open a conflict to see the exact source excerpt, the approved value and a proposed correction. A human decides what changes.</p><div class="story-proof"><span>Brochure, page 4</span><del>11:00 AM</del><strong>10:00 AM</strong></div></article>
+    <article class="stage" data-stage="2"><span class="num">Verify</span><h3>One fact.<br>Every source.</h3><p>After approval, re-scan the corrected content and run the same question against it. Confirm that the answer is consistent.</p><div class="stat"><b class="green-text">3 / 3</b><span>sample sources agree<br>after correction</span></div></article>
+  </div></div>
+  <div class="hud" aria-hidden="true">
+    <span class="tag" data-hud="0" style="left:1%;top:12%"><i></i><b>Approved source</b> 10 AM</span>
+    <span class="tag warm" data-hud="0" style="right:0;top:70%"><i></i><b>2 conflicts</b> found</span>
+    <span class="tag warm" data-hud="1" style="left:0;top:24%"><i></i><b>Brochure · p4</b> 11 AM</span>
+    <span class="tag" data-hud="1" style="right:0;bottom:14%"><i></i><b>Evidence</b> linked</span>
+    <span class="tag" data-hud="2" style="left:0;top:12%"><i></i><b>Approved</b> 10 AM</span>
+    <span class="tag" data-hud="2" style="right:0;bottom:18%"><i></i><b>Verified</b> 3 / 3</span>
+  </div>
+  <div class="rail"><span id="railNum">01</span><span class="rail-bar"><i id="railBar"></i></span><span>03</span></div>
+</section>
+<section class="features solid edge" id="features">
+  <div class="wrap">
+    <header class="sec-head split"><h2 class="h2" data-split>Make every correction count.</h2><p class="lead" data-reveal-one>Three steps, one continuous review workflow. No blind auto-publishing. No mystery confidence score.</p></header>
+    <div class="bento" data-reveal>
+      <article class="cell spot s3 feature-card">
+        <div class="feature-view scanner-view"><div class="mini-paper"><div class="mini-paper-head">PARTNER SUMMIT</div><div class="mini-rule long"></div><div class="mini-rule"></div><div class="mini-time">11:00 AM</div><div class="mini-rule long"></div><div class="mini-rule short"></div></div><span class="scan-line"></span><span class="scan-tag">Mismatch detected</span></div>
+        <div class="txt"><h3>Find contradictory facts</h3><p>Scan source text against the approved value and flag the passages that disagree.</p></div>
+      </article>
+      <article class="cell spot s3 feature-card">
+        <div class="feature-view diff-view"><div class="diff-row"><span>Current content</span><b class="red-text">11:00 AM</b></div><div class="diff-row"><span>Proposed replacement</span><b class="green-text">10:00 AM</b></div><div class="review-line"><span class="review-check">✓</span> Human approval required</div></div>
+        <div class="txt"><h3>Review, then resolve</h3><p>See the exact evidence and approve changes one by one in the demo workspace.</p></div>
+      </article>
+    </div>
+  </div>
+</section>
+<section class="solid demo-section" id="demo">
+  <div class="wrap">
+    <header class="sec-head center"><span class="section-kicker">Interactive demo</span><h2 class="h2" data-split>Try it with your own eyes.</h2><p class="lead">Change the approved event time, inspect the conflicts and fix them. Then test the answer again.</p></header>
+    <div class="demo-shell" id="mock">
+      <div class="app-header"><div class="app-title"><span class="mark small-mark"><span></span></span><div><b>Content Preflight</b><small>Partner Summit · sample workspace</small></div></div><span class="sandbox-badge">Sample data</span><button class="reset-btn" id="reset" type="button">Reset demo</button></div>
+      <div class="app-main">
+        <div class="approved-bar"><div><span class="muted-caption">Approved source of truth</span><h3>Event start time</h3></div><label for="approved">Approved time<select id="approved"><option>10:00 AM</option><option>11:00 AM</option><option>12:00 PM</option><option>02:00 PM</option></select></label><button class="btn btn-primary" id="scan" type="button">Run scan</button></div>
+        <p class="demo-instructions" id="scan-status" role="status" aria-live="polite">Latest scan: 2 conflicts detected in 3 sample sources.</p>
+        <div class="summary-strip"><div><span>Sources reviewed</span><b id="source-count">3</b></div><div><span>Conflicts</span><b class="warn-text" id="conflict-count">2</b></div><div><span>Consistent</span><b class="green-text" id="healthy-count">1</b></div><div><span>Needs evidence</span><b id="unknown-count">0</b></div></div>
+        <div class="workspace-grid">
+          <div class="impact-panel"><div class="panel-head"><div><h3>Content impact map</h3><p>Tap a source to inspect its evidence.</p></div></div>
+            <div class="impact-map" id="impact-map">
+              <div class="map-hub"><span>Approved source</span><b id="hub-time">10:00 AM</b></div>
+              <div class="branch-lines"><i></i><i></i><i></i></div>
+              <div class="map-nodes" id="map-nodes"></div>
+            </div>
+            <div class="map-legend"><span><i class="ok-led"></i>Consistent</span><span><i class="conflict-led"></i>Conflict</span><span><i class="unknown-led"></i>Needs evidence</span></div>
+          </div>
+          <div class="evidence-panel" id="evidence" aria-live="polite">
+            <div class="panel-head"><div><h3>Review evidence</h3><p id="evidence-meta">Brochure · page 4</p></div><span id="evidence-status" class="pill-warn">Conflict</span></div>
+            <div class="excerpt"><span>Source excerpt</span><div id="evidence-text"></div></div>
+            <div class="compare-values"><div><span>Found</span><b id="actual-value">11:00 AM</b></div><div><span>Approved</span><b class="green-text" id="expected-value">10:00 AM</b></div></div>
+            <div id="proposal" class="proposal"></div>
+            <div class="evidence-actions"><button class="btn btn-primary" id="approve" type="button">Approve correction</button><button class="btn btn-ghost" id="edit" type="button">Edit source text</button></div>
+            <div class="edit-area" id="edit-area" hidden><label for="source-edit">Source text</label><textarea id="source-edit" rows="4"></textarea><div><button class="btn btn-primary btn-sm" id="save-edit" type="button">Save &amp; scan</button><button class="btn btn-ghost btn-sm" id="cancel-edit" type="button">Cancel</button></div></div>
+          </div>
+        </div>
+        <section class="answer-panel" aria-labelledby="answer-title"><div class="panel-head"><div><h3 id="answer-title">Answer verification</h3><p>Test the same question against the sample sources.</p></div><button class="btn btn-ghost btn-sm" id="answer-test" type="button">Test answer</button></div><div class="question">What time does the Partner Summit start?</div><div class="answers"><div class="answer-card"><small>Before correction</small><p id="before-answer">Sources disagree: 10:00 AM, 11:00 AM and 12:00 PM.</p><span class="answer-result warn-text">Conflicting evidence</span></div><div class="answer-card" id="after-card"><small>After review · latest test</small><p id="after-answer">Run the answer test after reviewing conflicts.</p><span id="after-status" class="answer-result">Not tested</span></div></div><p class="prototype-note">Rule-based sample verification, not a live AI model. Corrections modify this demo's source text only; no external website is changed.</p></section>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="steps solid alt">
+  <div class="wrap">
+    <header class="sec-head"><h2 class="h2" data-split>From scattered content to approved answers.</h2></header>
+    <div class="stack">
+      <article class="stack-card"><div><div class="idx">Detect</div><h3>Start with what actually changed.</h3><p>A fact in a document can become outdated in any format. Make the affected assets visible together, not one at a time.</p></div><div class="visual deck-visual"><div class="deck-paper dp1"><span>WEBSITE</span><strong>10:00 AM</strong><small>✓ Current</small></div><div class="deck-paper dp2"><span>BROCHURE</span><strong>11:00 AM</strong><small>! Outdated</small></div><div class="deck-paper dp3"><span>PARTNER GUIDE</span><strong>12:00 PM</strong><small>! Outdated</small></div></div></article>
+      <article class="stack-card"><div><div class="idx">Resolve</div><h3>Make the evidence impossible to miss.</h3><p>Bring the conflicting excerpt and the approved replacement into the same view. Let the content owner accept or edit the correction.</p></div><div class="visual fix-visual"><div class="big-diff"><span>Partner brochure · page 4</span><del>11:00 AM</del><strong>10:00 AM</strong><div class="approval-preview">✓ Correction approved</div></div></div></article>
+      <article class="stack-card"><div><div class="idx">Verify</div><h3>Close the loop before AI answers.</h3><p>Re-run the original checks using the corrected content. If sources still disagree or lack evidence, keep the answer unverified.</p></div><div class="visual verify-visual"><div class="verify-card"><span class="verify-ring">✓</span><strong>3 of 3 sources agree</strong><p>Partner Summit starts at 10:00 AM.</p><div class="verify-sources">Website · Brochure · Partner guide</div></div></div></article>
+    </div>
+  </div>
+</section>
+<section class="cta" data-gl>
+  <div class="wrap cta-inner"><h2 data-split>Fix it before<br>AI repeats it.</h2><p class="lead">The right answer starts with the right content.</p><div class="cta-ctas"><a class="btn btn-primary btn-lg magnetic" href="#demo">Launch demo</a></div></div>
+</section>
+</main>
+<footer class="footer"><div class="wrap footer-top"><a href="#top" class="brand"><span class="mark"><span></span></span>Content Preflight</a><p>Built for the Content, Reimagined! Trust challenge.</p><a href="#demo">Try the demo</a></div><div class="wordmark" aria-hidden="true">preflight.</div><div class="wrap legal"><span>© 2026 Content Preflight · prototype</span><span>Motion foundation: <a href="https://github.com/MiddleSugar7000/lumen-saas-landing-page-template" target="_blank" rel="noopener">Lumen by Vantle</a> · <a href="LICENSE" target="_blank">MIT licence</a></span></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js" defer></script>
+<script type="module" src="js/scene-loader.js"></script>
+<script src="js/motion.js" defer></script>
+<script src="js/model.js" defer></script>
+<script src="js/demo.js" defer></script>
+</body>
+</html>
