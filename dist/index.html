@@ -14,13 +14,14 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/preflight.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="css/workspace.css">
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas><div class="grain" aria-hidden="true"></div>
 <header class="nav" id="nav">
   <a href="#top" class="brand" aria-label="Content Preflight home"><span class="mark" aria-hidden="true"><span></span></span>Content<span class="brand-tail">Preflight</span></a>
   <nav class="nav-links" aria-label="Primary"><a href="#problem">The problem</a><a href="#platform">How it works</a><a href="#demo">Live demo</a></nav>
-  <div class="nav-cta"><a href="#demo" class="btn btn-primary btn-sm magnetic">Try preflight</a></div>
+  <div class="nav-cta"><a href="#demo" data-workspace="sample" class="btn btn-primary btn-sm magnetic">Try preflight</a></div>
 </header>
 <main id="top">
 <section class="hero" data-gl>
@@ -29,7 +30,7 @@
       <span class="product-label" data-hero-fade><span class="tiny-led"></span> Content trust, before the answer</span>
       <h1 class="display">One fact.<br><span>Three answers.</span></h1>
       <p class="lead" data-hero-fade>Your content changed. Did everything else? Find outdated and contradictory content before AI repeats it. Inspect, correct, and verify the answer.</p>
-      <div class="hero-ctas" data-hero-fade><a href="#demo" class="btn btn-primary btn-lg magnetic">Try the live demo</a><a href="#platform" class="btn btn-ghost btn-lg">See how it works</a></div>
+      <div class="hero-ctas" data-hero-fade><a href="#demo" data-workspace="sample" class="btn btn-primary btn-lg magnetic">Try the live demo</a><a href="#studio" data-workspace="upload" class="btn btn-ghost btn-lg">Upload documents</a></div>
       <p class="demo-caption" data-hero-fade>Interactive prototype · fictional event data</p>
     </div>
     <div class="hero-universe" aria-label="Three fictional event assets with conflicting times">
@@ -142,7 +143,7 @@
   </div>
 </section>
 <section class="cta" data-gl>
-  <div class="wrap cta-inner"><h2 data-split>Fix it before<br>AI repeats it.</h2><p class="lead">The right answer starts with the right content.</p><div class="cta-ctas"><a class="btn btn-primary btn-lg magnetic" href="#demo">Launch demo</a></div></div>
+  <div class="wrap cta-inner"><h2 data-split>Fix it before<br>AI repeats it.</h2><p class="lead">The right answer starts with the right content.</p><div class="cta-ctas"><a class="btn btn-primary btn-lg magnetic" data-workspace="sample" href="#demo">Launch demo</a></div></div>
 </section>
 </main>
 <footer class="footer"><div class="wrap footer-top"><a href="#top" class="brand"><span class="mark"><span></span></span>Content Preflight</a><p>Built for the Content, Reimagined! Trust challenge.</p><a href="#demo">Try the demo</a></div><div class="wordmark" aria-hidden="true">preflight.</div><div class="wrap legal"><span>© 2026 Content Preflight · prototype</span><span>Motion foundation: <a href="https://github.com/MiddleSugar7000/lumen-saas-landing-page-template" target="_blank" rel="noopener">Lumen by Vantle</a> · <a href="LICENSE" target="_blank">MIT licence</a></span></div></footer>
@@ -154,5 +155,9 @@
 <script src="js/motion.js" defer></script>
 <script src="js/model.js" defer></script>
 <script src="js/demo.js" defer></script>
-</body>
+<dialog id="studio" aria-labelledby="studio-title" data-lenis-prevent>
+<header class="studio-bar"><div><small>Content Preflight</small><h2 id="studio-title">Review workspace</h2></div><button id="close-studio" aria-label="Close workspace">Close ×</button></header>
+<div class="studio-body"><div class="guide"><span class="pip" aria-hidden="true"><i></i></span><span role="status" id="guide">Choose your documents.</span></div>
+<div id="studio-error" role="alert"></div><div id="studio-view"></div></div></dialog>
+<script type="module" src="js/workspace.js"></script></body>
 </html>

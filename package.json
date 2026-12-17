@@ -1,0 +1,25 @@
+{
+  "name": "content-preflight",
+  "version": "1.0.0",
+  "description": "An interactive, browser-only concept prototype for the Content, Reimagined! Trust challenge. It adapts the MIT-licensed Lumen landing page template by Vantle (https://github.com/MiddleSugar7000/lumen-saas-landing-page-template). Original CSS and procedural Three.js scene are retained and adapted; see LICENSE.",
+  "scripts": {
+    "test": "node test-model.cjs",
+    "build": "node build.mjs",
+    "test:browser": "playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sasisampath/Content-Preflight.git"
+  },
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "private": true,
+  "dependencies": {
+    "pdfjs-dist": "5.4.624"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "esbuild": "0.27.2"
+  }
+}

@@ -1,0 +1,215 @@
+#studio {
+  margin: auto;
+  width: min(1050px, 96vw);
+  max-height: 92svh;
+  border: 1px solid #7954e86b;
+  border-radius: 20px;
+  background: #10131b;
+  color: #f4f5f7;
+  padding: 0;
+  overscroll-behavior: contain;
+  box-shadow: 0 30px 100px #000b;
+}
+#studio::backdrop {
+  background: #06080bd9;
+  backdrop-filter: blur(8px);
+}
+.studio-bar,
+.guide,
+.studio-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.studio-bar {
+  justify-content: space-between;
+  padding: 16px 24px;
+  background: #141722;
+  border-bottom: 1px solid var(--line-2);
+}
+.studio-bar small,
+#studio small {
+  color: #bbbcca;
+}
+.studio-body {
+  padding: clamp(16px, 3vw, 36px);
+}
+.guide {
+  margin-bottom: 24px;
+  color: #ded8ed;
+}
+.pip {
+  display: inline-block;
+  width: 33px;
+  height: 35px;
+  background: conic-gradient(from 45deg, #f7e9ff, #7954e8, #cda3ef, #dffaff);
+  clip-path: polygon(0 18%, 100% 0, 72% 94%, 44% 64%, 20% 80%);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.5s;
+}
+.pip i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #26253a77;
+  clip-path: polygon(100% 0, 44% 64%, 20% 80%);
+}
+#studio[data-state="inspect"] .pip,
+#studio[data-state="receive"] .pip {
+  animation: pip-float 1s ease-in-out infinite alternate;
+}
+#studio[data-state="evidence"] .pip {
+  rotate: 35deg;
+}
+#studio[data-state="verified"] .pip {
+  background: linear-gradient(125deg, #c8ffe1, #59ac85);
+}
+#studio[data-state="conflict"] .pip {
+  background: linear-gradient(130deg, #ffceb4, #dd735f);
+}
+#studio[data-state="approval"] .pip {
+  rotate: -15deg;
+}
+#studio[data-state="insufficient_evidence"] .pip {
+  filter: saturate(0.25);
+}
+@keyframes pip-float {
+  to {
+    transform: translateY(-5px) rotate(8deg);
+  }
+}
+#studio-view {
+  display: grid;
+  gap: 16px;
+}
+#studio button:not(.btn) {
+  padding: 8px 12px;
+  border: 1px solid #ffffff35;
+  border-radius: 8px;
+  text-align: left;
+}
+#studio button:hover:not(:disabled) {
+  border-color: #bc9bff;
+}
+#studio button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+#studio label {
+  display: grid;
+  gap: 5px;
+  color: #c7c9d3;
+}
+#studio select,
+#studio input,
+#studio textarea {
+  color: inherit;
+  background: #191c26;
+  border: 1px solid #666879;
+  border-radius: 8px;
+  font: inherit;
+  padding: 10px;
+  max-width: 100%;
+}
+.drop {
+  border: 1px dashed #9979d9;
+  padding: 28px;
+  border-radius: 12px;
+  background: linear-gradient(125deg, #7954e813, transparent);
+}
+.drop.over {
+  background: #7954e830;
+}
+#studio-error:not(:empty) {
+  color: #ffb39b;
+  margin-bottom: 12px;
+}
+.studio-preview {
+  min-height: 80px;
+  max-height: 340px;
+  overflow: auto;
+  background: #090b10;
+  padding: 16px;
+  border-radius: 9px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.studio-preview canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.impact-root {
+  justify-self: center;
+  background: #252036;
+  border: 1px solid #8e70d9;
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+  max-width: 95%;
+  overflow-wrap: anywhere;
+}
+.impact-branches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  border-top: 1px solid #655c79;
+  padding-top: 14px;
+  position: relative;
+}
+.impact-branches:before {
+  content: "";
+  position: absolute;
+  top: -17px;
+  height: 17px;
+  width: 1px;
+  background: #655c79;
+}
+.impact-branches button {
+  display: grid;
+  gap: 4px;
+}
+.impact-branches small[data-status="verified"] {
+  color: #95e9b7 !important;
+}
+.impact-branches small:is([data-status="conflict"], [data-status="outdated"]) {
+  color: #ffad93 !important;
+}
+.impact-branches small[data-status="historical"] {
+  color: #c6b1ff !important;
+}
+#studio blockquote,
+#studio del,
+#studio ins {
+  display: block;
+  padding: 12px;
+  background: #1c202a;
+  border-left: 2px solid #9081b4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#studio del {
+  color: #ffad93;
+}
+#studio ins {
+  color: #99edbc;
+  animation: revision-in 0.35s ease-out;
+}
+@keyframes revision-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+#studio mark {
+  background: #665026;
+  color: white;
+}
+#studio-view > * {
+  min-width: 0;
+}
+#studio-view h3 {
+  font-size: 22px;
+}
