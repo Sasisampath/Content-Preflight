@@ -194,6 +194,7 @@ function preview(d, excerpt = "", page = 1) {
   );
 }
 function onboard() {
+  result = verification = undefined;
   clear();
   state("idle", "Review the source and its approved facts before scanning.");
   element("h3", "Select approved source");

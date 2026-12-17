@@ -9,3 +9,11 @@ Serve dist/ using a static HTTP server. Lumen's original dependency versions are
 
 ## Test
 Run `node test-model.cjs` to execute the deterministic checking engine's assertions.
+
+## Product workspace
+
+On the frontend/product-experience branch, use `npm ci && npm run build` and serve `public-build/`. The landing page opens a native modal for local uploads or the engine's sample workspace. PDF.js and its worker, fonts and character maps are served locally.
+
+The build resolves the browser entry point of packages/preflight-engine. The workspace consumes ingest, scan, applyFix, verifyAnswer and getDemoWorkspace. For an integration build use `REQUIRE_ENGINE=1 npm run build`. The frontend-only build can exercise onboarding and recovery while the engine is being developed.
+
+Run `npm test` for the original sample model. After building, run `npx playwright install chromium && npm run test:browser` for desktop and mobile checks. The unfamiliar-document test requires the engine package and checks a real correction, a sourced answer and a report download.

@@ -6,7 +6,7 @@ const present = await access(engineDir).then(
   () => true,
   () => false,
 );
-if (process.env.REQUIRE_ENGINE === "1" && !present)
+if ((process.env.REQUIRE_ENGINE === "1" || process.env.VERCEL_ENV === "production") && !present)
   throw Error("Missing packages/preflight-engine");
 await rm("public-build", { recursive: true, force: true });
 await cp("dist", "public-build", { recursive: true });
