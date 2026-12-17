@@ -1,0 +1,44 @@
+{
+  "name": "@content-preflight/engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Document ingestion, contradiction detection, correction and answer verification for Content Preflight. Deterministic, browser-compatible, no API calls.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/preflight-engine.js",
+  "module": "./dist/preflight-engine.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/preflight-engine.js"
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "README.md",
+    "THIRD_PARTY_LICENSES.md"
+  ],
+  "scripts": {
+    "build:demo": "node scripts/build-demo.mjs",
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "eval": "vitest run tests/evaluation.test.ts --reporter=verbose",
+    "samples": "vitest run tests/samples.test.ts",
+    "playground": "vite --config playground/vite.config.ts"
+  },
+  "dependencies": {
+    "entities": "^9.0.0",
+    "htmlparser2": "^12.0.0",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "pdf-lib": "^1.17.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

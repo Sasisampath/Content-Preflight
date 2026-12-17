@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Content Preflight engine: static page example</title>
+  </head>
+  <body>
+    <!--
+      No bundler needed. Copy these three files from packages/preflight-engine/dist
+      into one folder of the site (they must stay together):
+        preflight-engine.js   preflight-pdf.js   pdf.worker.min.mjs
+      and serve the page over http(s). Module scripts do not load from file://.
+    -->
+    <button id="run">Scan the sample workspace</button>
+    <input type="file" id="files" multiple accept=".pdf,.html,.htm,.txt,.md" />
+    <pre id="out">Not run yet.</pre>
+
+    <script type="module">
+      import { getDemoWorkspace, ingest, extractApprovedFacts, scan, applyFix, verifyAnswer, exportDocument, DEMO_AS_OF } from "../dist/preflight-engine.js";
+
+      const out = document.getElementById("out");
+      const show = (value) => (out.textContent = JSON.stringify(value, null, 2));
+
+      document.getElementById("run").addEventListener("click", async () => {
+        // 1. Documents and approved facts. The sample goes through the same ingest() as uploads.
+        let { documents, approvedFacts, suggestedQuestion } = await getDemoWorkspace();
+
+        // 2. Scan. asOf pins "today" so the sample gives the documented result on any date.
+        const first = await scan({ documents, approvedFacts, asOf: DEMO_AS_OF }, (progress) => {
+          out.textContent = `${progress.phase} ${progress.documentName ?? ""} (${progress.completed}/${progress.total})`;
+        });
+
+        // 3. A reviewer approves one proposed correction.
+        const finding = first.findings.find((entry) => entry.status === "conflict" && entry.proposedCorrection);
+        documents = await applyFix({ documents, finding, replacementText: finding.proposedCorrection });
+        const second = await scan({ documents, approvedFacts, asOf: DEMO_AS_OF });
+
+        // 4. Ask a question.
+        const answer = await verifyAnswer({ question: suggestedQuestion, documents, approvedFacts, asOf: DEMO_AS_OF });
+
+        show({
+          before: first.summary.counts,
+          corrected: { document: documents.find((entry) => entry.id === finding.documentId).name, from: finding.excerpt, to: finding.proposedCorrection },
+          after: second.summary.counts,
+          exportFile: exportDocument(documents.find((entry) => entry.id === finding.documentId)).filename,
+          question: suggestedQuestion,
+          answer: { status: answer.status, answer: answer.answer, citations: answer.citations.length },
+        });
+      });
+
+      document.getElementById("files").addEventListener("change", async (event) => {
+        // Uploaded files: the first readable one is used as the authority here.
+        // In the product, the user chooses it and reviews the drafted facts.
+        const documents = await ingest(event.target.files);
+        const authority = documents.find((entry) => entry.ingestion.status === "ok");
+        if (!authority) return show(documents.map((entry) => ({ name: entry.name, ingestion: entry.ingestion })));
+        const approvedFacts = extractApprovedFacts(authority);
+        const result = await scan({ documents, approvedFacts });
+        show({ authority: authority.name, facts: approvedFacts.length, summary: result.summary, documentStatuses: result.documentStatuses });
+      });
+    </script>
+  </body>
+</html>

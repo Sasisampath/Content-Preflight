@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Content Preflight engine playground</title>
+    <style>
+      :root { color-scheme: light; --line: #d9dde3; --ink: #17202b; --soft: #5b6673; --bg: #f6f7f9; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+      header { padding: 16px 20px; background: #fff; border-bottom: 1px solid var(--line); }
+      header h1 { margin: 0 0 2px; font-size: 18px; }
+      header p { margin: 0; color: var(--soft); }
+      main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; padding: 16px 20px 40px; max-width: 1400px; margin: 0 auto; }
+      @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
+      section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+      h2 { margin: 0 0 10px; font-size: 15px; }
+      button, select, input { font: inherit; min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid #b8c0ca; background: #fff; color: var(--ink); }
+      button { cursor: pointer; font-weight: 600; }
+      button.primary { background: #17202b; color: #fff; border-color: #17202b; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .muted { color: var(--soft); }
+      .small { font-size: 13px; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+      th { font-size: 12px; color: var(--soft); font-weight: 600; border-top: 0; }
+      td input { width: 110px; min-height: 30px; padding: 3px 8px; }
+      .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid; white-space: nowrap; }
+      .tag.verified { color: #17663a; background: #e8f6ee; }
+      .tag.conflict { color: #a3201b; background: #fdecea; }
+      .tag.outdated { color: #8a4b00; background: #fff1dc; }
+      .tag.historical { color: #3d4f8f; background: #ebeffb; }
+      .tag.insufficient_evidence { color: #4a5360; background: #eef0f3; }
+      .finding { border-top: 1px solid var(--line); padding: 10px 0; }
+      .finding:first-child { border-top: 0; }
+      blockquote { margin: 6px 0; padding: 6px 10px; background: var(--bg); border-left: 3px solid #b8c0ca; white-space: pre-wrap; overflow-wrap: anywhere; }
+      blockquote.fix { border-left-color: #17663a; }
+      .scroll { max-height: 520px; overflow: auto; }
+      pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; background: var(--bg); padding: 10px; border-radius: 8px; max-height: 300px; overflow: auto; }
+      .changed { outline: 2px solid #e0a100; outline-offset: -2px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Content Preflight engine playground</h1>
+      <p id="mode">Developer test page for the engine. Not the product interface.</p>
+    </header>
+    <main>
+      <div>
+        <section>
+          <h2>1. Documents</h2>
+          <div class="row">
+            <button class="primary" id="load-demo">Load sample workspace</button>
+            <label class="row">or upload <input type="file" id="files" multiple accept=".pdf,.html,.htm,.txt,.md" /></label>
+          </div>
+          <div id="documents" class="small" style="margin-top: 10px"></div>
+        </section>
+        <section>
+          <h2>2. Approved facts</h2>
+          <div class="row small">
+            <label for="authority">Authoritative document</label>
+            <select id="authority"></select>
+            <label for="asof">As of</label>
+            <input type="date" id="asof" />
+          </div>
+          <p class="muted small">Drafted from the document you choose. Edit a value and the scan re-runs.</p>
+          <div id="facts" class="scroll small"></div>
+        </section>
+      </div>
+      <div>
+        <section>
+          <h2>3. Scan</h2>
+          <div id="summary" class="small muted">Load documents to scan.</div>
+          <div class="row small" style="margin: 8px 0">
+            <label><input type="checkbox" id="show-verified" style="min-height: 0" /> Show verified statements</label>
+          </div>
+          <div id="findings" class="scroll"></div>
+        </section>
+        <section>
+          <h2>4. Verify an answer</h2>
+          <div class="row">
+            <input id="question" style="flex: 1; min-width: 220px" placeholder="Ask about a price, limit, feature, response time or date" />
+            <button id="ask">Verify</button>
+          </div>
+          <div id="samples" class="row small" style="margin-top: 8px"></div>
+          <div id="answer" style="margin-top: 10px"></div>
+        </section>
+        <section>
+          <h2>5. Exports</h2>
+          <div id="exports" class="small muted">Apply a correction to see exports.</div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

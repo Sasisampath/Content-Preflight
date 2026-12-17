@@ -1,0 +1,19 @@
+{
+  "kind": "content-preflight/pdf-correction-patch",
+  "document": {
+    "id": "doc_5ck4fw2umb_16q0dkixant",
+    "name": "tessera-relay-sales-brochure.pdf",
+    "version": "v2.1 · dated 2026-08-18"
+  },
+  "notice": "The original PDF has not been changed. Apply these corrections in the PDF's source file and publish a new PDF.",
+  "corrections": [
+    {
+      "number": 1,
+      "page": 6,
+      "replace": "The Growth plan costs $45 per user per month when billed monthly.",
+      "with": "The Growth plan costs $49 per user per month when billed monthly.",
+      "factId": "fact_2fuidc7gxaj",
+      "approvedAt": "2026-12-17T16:43:08.289Z"
+    }
+  ]
+}
