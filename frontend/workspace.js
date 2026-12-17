@@ -161,7 +161,18 @@ function preview(d, excerpt = "", page = 1) {
     host.scrollTop = host.querySelector("mark").offsetTop - host.offsetTop - 20;
   } else host.textContent = text || "No text preview available.";
   const file = originals.get(d.id);
-  if (!file || !file.name.toLowerCase().endsWith(".pdf")) return;
+  if (!file) return;
+  if (!file.name.toLowerCase().endsWith(".pdf")) {
+    const original = element("details");
+    element("summary", "Original uploaded file", original);
+    original.ontoggle = async () => {
+      if (!original.open || original.childElementCount > 1) return;
+      const body = element("pre", "", original, "studio-preview");
+      try { body.textContent = await file.text(); }
+      catch (error) { body.textContent = error.message; }
+    };
+    return;
+  }
   (async () => {
     const url = "/vendor/build/pdf.mjs",
       pdfjs = await import(url);
@@ -276,6 +287,7 @@ async function scan() {
   selected = null;
   results();
 }
+let factIndex = 0;
 function results() {
   clear();
   const findings = result.findings,
@@ -289,18 +301,30 @@ function results() {
       : "Scan complete. Inspect the evidence or verify an answer.",
   );
   element("h3", "Content impact map");
-  for (const f of facts) element("div", value(f), view, "impact-root");
+  let activeFact = facts[0];
+  if (facts.length > 1) {
+    const label = element("label", "Inspect approved fact");
+    const choice = element("select", "", label);
+    facts.forEach((fact, index) => {element("option", value(fact), choice).value = index;});
+    choice.value = String(Math.min(factIndex, facts.length - 1));
+    activeFact = facts[Number(choice.value)];
+    choice.onchange = () => {factIndex = Number(choice.value);selected = null;results();};
+  }
+  if (activeFact) element("div", value(activeFact), view, "impact-root");
+  const associated = facts.length <= 1 ? findings : findings.filter(f =>
+    (activeFact.id && f.factId === activeFact.id) || f.approvedExcerpt === value(activeFact));
   const branches = element("div", "", view, "impact-branches");
   for (const d of documents) {
-    const list = findings.filter((f) => f.documentId === d.id),
+    const list = associated.filter((f) => f.documentId === d.id),
       statuses = result.documentStatuses;
     const entry = Array.isArray(statuses)
       ? statuses.find((s) => s.documentId === d.id)
       : statuses?.[d.id];
-    const status =
+    if (facts.length > 1 && !list.length && d.id !== source) continue;
+    const status = (facts.length > 1 ? list[0]?.status : undefined) ??
       entry?.status ??
       (typeof entry === "string" ? entry : list[0]?.status) ??
-      "insufficient_evidence";
+      "No status supplied";
     const b = button(
       d.name,
       () => {
@@ -316,7 +340,7 @@ function results() {
     const d = documents.find((d) => d.id === selected);
     element("h3", d.name);
     state("evidence", "Inspect the source and approved excerpts.");
-    const list = findings.filter((f) => f.documentId === selected);
+    const list = associated.filter((f) => f.documentId === selected);
     if (!list.length) {
       element("p", "No finding supplied for this document.");
       preview(d);
@@ -449,7 +473,7 @@ function results() {
     ),
   )) {
     button(
-      "Download " + d.name + " revision",
+      (/pdf/i.test(d.type + " " + d.name) ? "Download PDF review patch · " : "Download revision · ") + d.name,
       async () => {
         if (/pdf/i.test(d.type + " " + d.name)) {
           download(
