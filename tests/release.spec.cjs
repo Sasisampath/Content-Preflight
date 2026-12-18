@@ -8,7 +8,7 @@ const kit = (...parts) => path.resolve("presentation-kit", ...parts);
 const button = (d, name) => d.getByRole("button", { name, exact: true });
 const doc = (d, name, status) => d.getByRole("button", { name: new RegExp(name.replace(/[.]/g, "\\.") + ".*" + status) });
 async function shot(page, info, name, target) {
-  const dir = path.resolve("release-evidence", "screenshots", info.project.name);
+  const dir = path.resolve("release-evidence", process.env.PREFLIGHT_URL ? "screenshots-production" : "screenshots", info.project.name);
   await fs.mkdir(dir, { recursive: true });
   if (target) await target.scrollIntoViewIfNeeded();
   await page.waitForTimeout(150);

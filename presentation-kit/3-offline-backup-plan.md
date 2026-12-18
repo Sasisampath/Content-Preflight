@@ -12,7 +12,7 @@ The engine makes no network calls, and the site now carries its own fonts, libra
 
 ### Level 0 — the public site
 
-Open the judge-facing URL. If it loads, use it.
+Open https://content-preflight.vercel.app. It needs no account. If it loads promptly, use it. On a slow venue network the first PDF preview can take a few seconds; if it does, switch to Level 1 before you start, not mid-demo.
 
 ### Level 1 — the same product, served from this laptop
 
