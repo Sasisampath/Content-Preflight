@@ -1,0 +1,23 @@
+{
+  "description": "Expected findings for the poster workspace, written by hand before the engine was run on it. asOf 2026-12-18.",
+  "asOf": "2026-12-18",
+  "authoritativeDocument": "halcyon-events-approved-brief.txt",
+  "expectedFindings": [
+    { "document": "poster-a-lobby.pdf", "status": "verified", "about": "Partner Summit date", "evidence": "Friday 14 May 2027" },
+    { "document": "poster-a-lobby.pdf", "status": "verified", "about": "Partner Summit doors 9:00 AM", "evidence": "Doors 9 AM · Starts 10 AM · Ends 5 PM" },
+    { "document": "poster-a-lobby.pdf", "status": "verified", "about": "Partner Summit start 10:00 AM", "evidence": "Doors 9 AM · Starts 10 AM · Ends 5 PM" },
+    { "document": "poster-a-lobby.pdf", "status": "verified", "about": "Partner Summit end 5:00 PM", "evidence": "Doors 9 AM · Starts 10 AM · Ends 5 PM" },
+    { "document": "poster-a-lobby.pdf", "status": "verified", "about": "early-bird deadline", "evidence": "Early-bird registration closes on 31 March 2027." },
+    { "document": "poster-b-street.pdf", "status": "verified", "about": "Partner Summit date", "evidence": "14 May 2027" },
+    { "document": "poster-b-street.pdf", "status": "conflict", "about": "Partner Summit start: 11 AM stated, 10:00 AM approved", "evidence": "Starts 11 AM" },
+    { "document": "poster-c-campus.pdf", "status": "verified", "about": "Partner Summit date, no year", "evidence": "May 14" },
+    { "document": "poster-c-campus.pdf", "status": "conflict", "about": "Partner Summit doors: 9:30 AM stated, 9:00 AM approved", "evidence": "Doors 9:30 AM" },
+    { "document": "poster-c-campus.pdf", "status": "verified", "about": "Partner Summit start, 24-hour clock", "evidence": "10:00 – 17:00" },
+    { "document": "poster-c-campus.pdf", "status": "verified", "about": "Partner Summit end, 24-hour clock", "evidence": "10:00 – 17:00" },
+    { "document": "poster-d-developer-day.pdf", "status": "verified", "about": "Developer Day date", "evidence": "Saturday 15 May 2027" },
+    { "document": "poster-d-developer-day.pdf", "status": "verified", "about": "Developer Day start 11 AM: a different event, so not compared with the Summit's 10 AM", "evidence": "Starts 11 AM" }
+  ],
+  "expectedNoFinding": [
+    { "document": "poster-d-developer-day.pdf", "evidence": "Last year's Developer Day started at 9 AM.", "why": "Last year's edition, not the 2027 event." }
+  ]
+}

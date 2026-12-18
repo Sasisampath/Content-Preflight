@@ -2,10 +2,16 @@ import { phraseRegExp } from "../text";
 import type { Claim, FeatureEntry, Lexicon, ScopeContext } from "./model";
 import { featureAliases, featureKey, findPlans, resolvePlan, resolveProduct } from "./model";
 
-const AVAILABILITY = /\b(?:available|unavailable|included|includes?|offered|supported|supports?|comes? with|have access|has access|only|exclusive(?:ly)?)\b/i;
-const NEGATION = /\b(?:not|isn['’]t|aren['’]t|no longer|never|without|excluded|excludes|unavailable|doesn['’]t|does not|cannot|can['’]t)\b/i;
+const AVAILABILITY = /\b(?:available|unavailable|included|includes?|offered|supported|supports?|comes? with|have access|has access|only|exclusive(?:ly)?|part of|works? (?:on|with|in))\b/i;
+const NEGATION = /\b(?:not|isn['’]t|aren['’]t|no longer|never|without|excluded|excludes|unavailable|doesn['’]t|does not|don['’]t|do not|won['’]t|cannot|can['’]t|lacks?|missing)\b/i;
+// "Team customers get custom roles": a plan in front of a possession verb, the feature after it.
+const POSSESSION = /\b(?:gets?|receives?|ha(?:s|ve)|unlocks?|can use|enjoys?|benefits? from)\b/i;
+// "Custom roles are standard on Business": the feature first, then the plan.
+const BELONGS = /\b(?:(?:is|are|comes?) (?:standard|built in|built-in|bundled) (?:on|in|into|with)|(?:is|are) part of|ships? with)\b/i;
+// Anything short of a plain statement that the plan has the feature today.
+const HEDGE = /\b(?:will|soon|coming|planned|roadmap|beta|preview|pilot|waitlist|on request|ask|add-?ons?|extra|additional (?:cost|fee|charge)|surcharge|upgrad\w+|if|when|once|unless|trial|demo|may|might|could|should|would|want|need|request(?:ed|s)?|option(?:al|ally)?|purchas\w+|bu(?:y|ys|ying)|for an? )\b/i;
 const ONLY = /\b(?:only|exclusive(?:ly)?(?: to)?|solely)\b/i;
-const ALL_PLANS = /\b(?:all|every|any|each)\s+(?:of (?:the|our)\s+)?(?:paid\s+)?(?:plans?|tiers?|editions?)\b/i;
+const ALL_PLANS = /\b(?:all|every|any|each)\s+(?:of (?:the|our)\s+)?(?:paid\s+)?(?:plans?|tiers?|editions?|memberships?|subscriptions?|packages?)\b/i;
 const DISCOVER = /^(?:the\s+)?(.{2,60}?)\s+(?:is|are)\s+(?:(?:not|only|also|now|currently)\s+)?(?:available|included|offered|supported)\b/i;
 const PRONOUN = /^(?:it|they|this feature|that feature|this|these)\b/i;
 
@@ -13,7 +19,7 @@ const PRONOUN = /^(?:it|they|this feature|that feature|this|these)\b/i;
 export function discoverFeature(text: string, lexicon: Lexicon): FeatureEntry | null {
   const match = DISCOVER.exec(text.trim());
   if (!match) return null;
-  const name = match[1].trim();
+  const name = match[1].trim().replace(/^(?:an?|the)\s+/i, "");
   if (PRONOUN.test(name) || /\d/.test(name) && /[$€£]/.test(name)) return null;
   if (/\b(?:pricing|price|plan|plans|support|billing|discount)\b/i.test(name)) return null;
   if (findPlans(name, lexicon).length) return null;
@@ -47,7 +53,16 @@ export function extractFeatures(context: ScopeContext, lexicon: Lexicon, previou
     featureAt = 0;
   }
   if (!feature) return { claims: [], feature: null };
-  if (!AVAILABILITY.test(text)) return { claims: [], feature };
+  let impliedBy: string | null = null;
+  if (!AVAILABILITY.test(text)) {
+    // Implicit wording is only accepted in its plainest form, with a plan named and no hedging.
+    if (HEDGE.test(text) || !context.plans.length) return { claims: [], feature };
+    const possession = POSSESSION.exec(text);
+    const belongs = BELONGS.exec(text);
+    if (possession && context.plans.some((plan) => plan.end <= possession.index) && possession.index < featureAt) impliedBy = possession[0];
+    else if (belongs && featureAt < belongs.index && context.plans.some((plan) => plan.start > belongs.index)) impliedBy = belongs[0];
+    else return { claims: [], feature };
+  }
 
   const negative = NEGATION.test(text);
   const only = !negative && ONLY.test(text);
@@ -77,6 +92,7 @@ export function extractFeatures(context: ScopeContext, lexicon: Lexicon, previou
     const named = [...new Map(mentioned.map((plan) => [plan.name, plan])).values()];
     targets = named.map((plan) => ({ plan: plan.name, known: plan.known, value: !negative, implied: false }));
     notes.push(`plans named in the statement: ${named.map((plan) => plan.name).join(", ")}`);
+    if (impliedBy) notes.push(`availability is implied by “${impliedBy}”, not stated outright`);
     if (only) {
       for (const plan of lexicon.plans) {
         if (!named.some((entry) => entry.name === plan)) targets.push({ plan, known: true, value: false, implied: true });

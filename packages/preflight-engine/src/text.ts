@@ -190,6 +190,14 @@ export function findDates(text: string): DateMention[] {
     const value = iso(2000, monthIndex(m[2]), +m[1]);
     add(m, value ? `0000${value.slice(4)}` : null, null, false);
   });
+  // March 9 (no year)
+  run(`\\b(${MONTH_PATTERN})\\s+${DAY}\\b(?!,?\\s+\\d{4})(?!\\s?[:.]\\d)`, (m) => {
+    // "may" is usually a verb; it is a month after a preposition, or when the date stands alone on its line.
+    const alone = /(?:^|\n)\s*$/.test(text.slice(0, m.index)) && /^\s*(?:\n|$)/.test(text.slice(m.index + m[0].length)) && /^M/.test(m[1]);
+    if (/^may$/i.test(m[1]) && !alone && !/\b(?:on|by|until|before|after|from|since)\s+$/i.test(text.slice(0, m.index))) return;
+    const value = iso(2000, monthIndex(m[1]), +m[2]);
+    add(m, value ? `0000${value.slice(4)}` : null, null, false);
+  });
   return found.sort((a, b) => a.start - b.start);
 }
 
@@ -211,4 +219,174 @@ export function formatDate(value: string): string {
 
 export function today(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+// ── Numbers written as words ─────────────────────────────────────────────
+
+const SMALL = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const MULTIPLIERS: Record<string, number> = { hundred: 100, thousand: 1000, million: 1000000 };
+const TENS_PATTERN = `(?:${Object.keys(TENS).join("|")})(?:[- ](?:${SMALL.slice(1, 10).join("|")}))?`;
+const SMALL_PATTERN = `(?:${[...SMALL.slice(1)].reverse().join("|")})`;
+/** "five", "twenty-five", "two hundred", "a thousand", "a dozen". Source for building larger patterns. */
+export const NUMBER_WORDS = `(?:(?:${TENS_PATTERN}|${SMALL_PATTERN}|a)\\s+(?:hundred|thousand|million)|${TENS_PATTERN}|${SMALL_PATTERN}|a dozen)`;
+
+/** The value of a number written in words, or null when the text is not one. */
+export function parseNumberWords(input: string): number | null {
+  const text = input.toLowerCase().trim().replace(/\s+/g, " ");
+  if (text === "a dozen") return 12;
+  const parts = text.split(" ");
+  let multiplier = 1;
+  if (parts.length > 1 && MULTIPLIERS[parts[parts.length - 1]]) multiplier = MULTIPLIERS[parts.pop()!];
+  const base = parts.join(" ");
+  if (base === "a") return multiplier > 1 ? multiplier : null;
+  const [tens, unit] = base.split(/[- ]/);
+  let value: number;
+  if (TENS[tens] !== undefined) value = TENS[tens] + (unit ? SMALL.indexOf(unit) : 0);
+  else if (!unit && SMALL.includes(tens)) value = SMALL.indexOf(tens);
+  else return null;
+  return value * multiplier;
+}
+
+// ── Clock times ──────────────────────────────────────────────────────────
+
+export interface TimeMention extends Span {
+  text: string;
+  /** 24-hour "HH:MM". */
+  value: string;
+  /** The other reading of a time written without am/pm ("7:00" could be 19:00); null when unambiguous. */
+  alt: string | null;
+  /** Normalised time zone written next to the time, or null. */
+  zone: string | null;
+  /** The second time of a range such as "10 AM – 4 PM". */
+  rangeEnd: boolean;
+  /** How it was written, so a correction can keep the same style. */
+  style: { meridiem: string | null; minutes: boolean; separator: string; space: boolean; padded: boolean };
+}
+
+const MERIDIEM = "(a\\.m\\.|p\\.m\\.|am|pm)(?![a-z])";
+const RANGE_DASH = "\\s?(?:-|–|—|to|until|till)\\s?";
+const ZONE_NAME = "(?:UTC|GMT)(?:\\s?[+-]\\s?\\d{1,2}(?::?\\d{2})?)?|IST|E[SD]?T|C[SD]?T|M[SD]?T|P[SD]?T|BST|CES?T|EES?T|WES?T|SGT|JST|AE[SD]T|HKT|GST|NZ[SD]T|(?:[A-Z][a-z]+(?: [A-Z][a-z]+)?|[A-Z]{2,3}|eastern|pacific|central|mountain) [Tt]ime|Eastern|Pacific|Mountain|local time";
+const ZONE_AFTER = new RegExp(`^\\s?\\(?(${ZONE_NAME})\\b\\)?(?:\\s?\\((${ZONE_NAME})\\))?`);
+const ZONE_ALIASES: Array<[RegExp, string]> = [
+  [/^(?:E[SD]?T|EASTERN(?: TIME)?)$/, "ET"],
+  [/^(?:P[SD]?T|PACIFIC(?: TIME)?)$/, "PT"],
+  [/^(?:C[SD]T|CT|CENTRAL TIME)$/, "CT"],
+  [/^(?:M[SD]?T|MOUNTAIN(?: TIME)?)$/, "MT"],
+  [/^(?:CES?T|CENTRAL EUROPEAN TIME)$/, "CET"],
+  [/^(?:GMT|UK TIME|LONDON TIME)$/, "GMT"],
+  [/^EES?T$/, "EET"],
+  [/^WES?T$/, "WET"],
+  [/^AE[SD]T$/, "AET"],
+  [/^NZ[SD]T$/, "NZT"],
+];
+
+function normaliseZone(text: string): string | null {
+  const upper = text.toUpperCase().replace(/\s+/g, " ").trim();
+  if (upper === "LOCAL TIME") return null;
+  for (const [pattern, name] of ZONE_ALIASES) if (pattern.test(upper)) return name;
+  return upper.replace(/\s?([+-])\s?/, "$1");
+}
+
+/** A time zone named anywhere in a sentence; an abbreviation in brackets wins ("Pacific Time (PT)"). */
+export function findZone(text: string): string | null {
+  const bracketed = new RegExp(`\\((${ZONE_NAME})\\)`).exec(text);
+  if (bracketed) return normaliseZone(bracketed[1]);
+  const plain = new RegExp(`(?:^|\\s)(${ZONE_NAME})\\b`).exec(text);
+  return plain ? normaliseZone(plain[1]) : null;
+}
+
+const clock = (hour: number, minute: number) => `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+
+function to24(hour: number, meridiem: string): number {
+  const pm = /^p/i.test(meridiem);
+  return (hour % 12) + (pm ? 12 : 0);
+}
+
+/**
+ * Find clock times: "10 AM", "10:30am", "10.30 p.m.", "14:00", "noon",
+ * and ranges that share one am/pm ("10–11:30 AM"). A bare hour with no
+ * minutes and no am/pm ("at 10") is not read: it is too easily something else.
+ */
+export function findTimes(text: string): TimeMention[] {
+  const found: TimeMention[] = [];
+  const taken = (start: number, end: number) => found.some((other) => start < other.end && other.start < end);
+  const add = (start: number, raw: string, hour: number, minute: number, alt: string | null, rangeEnd: boolean, style: TimeMention["style"]) => {
+    if (hour > 23 || minute > 59 || taken(start, start + raw.length)) return;
+    found.push({ start, end: start + raw.length, text: raw, value: clock(hour, minute), alt, zone: null, rangeEnd, style });
+  };
+  const notAfter = (index: number) => index > 0 && /[\d:.$€£₹/]/.test(text[index - 1]);
+  let match: RegExpExecArray | null;
+
+  // 10–11:30 AM: the first time takes the same am/pm unless that would put it after the second.
+  const shared = new RegExp(`(\\d{1,2})(?:([:.])(\\d{2}))?${RANGE_DASH}(\\d{1,2})(?:([:.])(\\d{2}))?(\\s?)${MERIDIEM}`, "gi");
+  while ((match = shared.exec(text))) {
+    if (notAfter(match.index)) continue;
+    const firstText = match[0].slice(0, match[1].length + (match[2] ? 1 + match[3].length : 0));
+    const firstHour = Number(match[1]);
+    const secondHour = Number(match[4]);
+    if (firstHour < 1 || firstHour > 12 || secondHour < 1 || secondHour > 12) continue;
+    const end24 = to24(secondHour, match[8]) * 60 + Number(match[6] ?? 0);
+    let start24 = to24(firstHour, match[8]) * 60 + Number(match[3] ?? 0);
+    if (start24 >= end24) start24 = to24(firstHour, /^p/i.test(match[8]) ? "am" : "pm") * 60 + Number(match[3] ?? 0);
+    if (start24 >= end24) continue;
+    const style = { meridiem: null, minutes: !!match[3], separator: match[2] ?? ":", space: false, padded: false };
+    add(match.index, firstText, Math.floor(start24 / 60), start24 % 60, null, false, { ...style, meridiem: "" });
+  }
+
+  const withMeridiem = new RegExp(`(\\d{1,2})(?:([:.])(\\d{2}))?(\\s?)${MERIDIEM}`, "gi");
+  while ((match = withMeridiem.exec(text))) {
+    if (notAfter(match.index)) continue;
+    const hour = Number(match[1]);
+    if (hour < 1 || hour > 12) continue;
+    add(match.index, match[0], to24(hour, match[5]), Number(match[3] ?? 0), null, false, { meridiem: match[5], minutes: !!match[3], separator: match[2] ?? ":", space: !!match[4], padded: false });
+  }
+
+  const bare = /(\d{1,2}):([0-5]\d)(?![\d:])/g;
+  while ((match = bare.exec(text))) {
+    if (notAfter(match.index)) continue;
+    const hour = Number(match[1]);
+    if (hour > 23) continue;
+    const padded = match[1].length === 2 && match[1][0] === "0";
+    // "10:00" may be morning or evening; "09:00" and "14:00" are 24-hour times.
+    const alt = !padded && hour >= 1 && hour <= 12 ? clock(hour === 12 ? 0 : hour + 12, Number(match[2])) : null;
+    add(match.index, match[0], hour, Number(match[2]), alt, false, { meridiem: null, minutes: true, separator: ":", space: false, padded });
+  }
+
+  const words = /\b(noon|midday|midnight)\b/gi;
+  while ((match = words.exec(text))) {
+    if (/\b12\s*$/.test(text.slice(0, match.index))) continue;
+    add(match.index, match[0], /midnight/i.test(match[0]) ? 0 : 12, 0, null, false, { meridiem: "PM", minutes: false, separator: ":", space: true, padded: false });
+  }
+
+  found.sort((a, b) => a.start - b.start);
+  found.forEach((time, index) => {
+    const zone = ZONE_AFTER.exec(text.slice(time.end));
+    if (zone) time.zone = normaliseZone(zone[2] ?? zone[1]);
+    if (index > 0) {
+      const between = text.slice(found[index - 1].end, time.start);
+      if (new RegExp(`^${RANGE_DASH}$`, "i").test(between) || /^\s?(?:and|&)\s?$/i.test(between) && /\bbetween\s*$/i.test(text.slice(0, found[index - 1].start))) time.rangeEnd = true;
+    }
+  });
+  // "10 AM – 4 PM IST": the zone belongs to both ends.
+  found.forEach((time, index) => {
+    if (time.rangeEnd && time.zone && !found[index - 1].zone) found[index - 1].zone = time.zone;
+  });
+  return found;
+}
+
+/** Write a 24-hour "HH:MM" value the way `like` was written; "10:00 AM" style when there is nothing to copy. */
+export function formatTime(value: string, like?: TimeMention["style"] | null): string {
+  const [hour, minute] = value.split(":").map(Number);
+  const mm = String(minute).padStart(2, "0");
+  if (like && like.meridiem === null) return `${like.padded ? String(hour).padStart(2, "0") : hour}:${mm}`;
+  const hour12 = ((hour + 11) % 12) + 1;
+  const pm = hour >= 12;
+  if (!like) return `${hour12}:${mm} ${pm ? "PM" : "AM"}`;
+  const digits = like.minutes || minute !== 0 ? `${hour12}${like.separator}${mm}` : `${hour12}`;
+  // The first time of "10–11 AM" shares the second's am/pm, so only the digits are written.
+  if (like.meridiem === "") return digits;
+  const sample = like.meridiem ?? "AM";
+  const letter = /^[AP]/.test(sample) ? (pm ? "P" : "A") : pm ? "p" : "a";
+  return `${digits}${like.space ? " " : ""}${letter}${sample.slice(1)}`;
 }

@@ -1,35 +1,7 @@
 {
   "dataset": "tests/variants.json",
   "cases": 40,
-  "passed": 37,
-  "accuracy": 0.925,
-  "failures": [
-    {
-      "id": 18,
-      "text": "Up to twenty users can join a Team workspace.",
-      "expected": [
-        "verified"
-      ],
-      "got": [],
-      "pass": false
-    },
-    {
-      "id": 22,
-      "text": "Team customers get custom roles.",
-      "expected": [
-        "conflict"
-      ],
-      "got": [],
-      "pass": false
-    },
-    {
-      "id": 40,
-      "text": "Students get Team for $15 per user per month with our education discount.",
-      "expected": [],
-      "got": [
-        "conflict"
-      ],
-      "pass": false
-    }
-  ]
+  "passed": 40,
+  "accuracy": 1,
+  "failures": []
 }

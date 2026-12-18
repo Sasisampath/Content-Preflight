@@ -36,3 +36,36 @@ export declare function findDates(text: string): DateMention[];
 /** "9 March 2027", or "9–11 March 2027" for a range. */
 export declare function formatDate(value: string): string;
 export declare function today(): string;
+/** "five", "twenty-five", "two hundred", "a thousand", "a dozen". Source for building larger patterns. */
+export declare const NUMBER_WORDS: string;
+/** The value of a number written in words, or null when the text is not one. */
+export declare function parseNumberWords(input: string): number | null;
+export interface TimeMention extends Span {
+    text: string;
+    /** 24-hour "HH:MM". */
+    value: string;
+    /** The other reading of a time written without am/pm ("7:00" could be 19:00); null when unambiguous. */
+    alt: string | null;
+    /** Normalised time zone written next to the time, or null. */
+    zone: string | null;
+    /** The second time of a range such as "10 AM – 4 PM". */
+    rangeEnd: boolean;
+    /** How it was written, so a correction can keep the same style. */
+    style: {
+        meridiem: string | null;
+        minutes: boolean;
+        separator: string;
+        space: boolean;
+        padded: boolean;
+    };
+}
+/** A time zone named anywhere in a sentence; an abbreviation in brackets wins ("Pacific Time (PT)"). */
+export declare function findZone(text: string): string | null;
+/**
+ * Find clock times: "10 AM", "10:30am", "10.30 p.m.", "14:00", "noon",
+ * and ranges that share one am/pm ("10–11:30 AM"). A bare hour with no
+ * minutes and no am/pm ("at 10") is not read: it is too easily something else.
+ */
+export declare function findTimes(text: string): TimeMention[];
+/** Write a 24-hour "HH:MM" value the way `like` was written; "10:00 AM" style when there is nothing to copy. */
+export declare function formatTime(value: string, like?: TimeMention["style"] | null): string;

@@ -8,7 +8,7 @@
 export type Status = "verified" | "conflict" | "outdated" | "historical" | "insufficient_evidence";
 export declare const STATUSES: readonly Status[];
 export type DocumentType = "pdf" | "html" | "text" | "unsupported";
-export type ClaimCategory = "pricing" | "date" | "feature" | "limit" | "support";
+export type ClaimCategory = "pricing" | "date" | "time" | "feature" | "limit" | "support";
 /** Extra context attached to a span of page text, e.g. a table column header. */
 export interface PageAnnotation {
     start: number;
@@ -90,6 +90,10 @@ export interface FactScope {
     perUnit?: string;
     currency?: string;
     severity?: "critical" | "standard";
+    /** Clock-time facts only: the day the time applies to (ISO date), when the source states one. */
+    date?: string;
+    /** Clock-time facts only: the time zone as written and normalised ("IST", "ET", "UTC+1"), when the source states one. */
+    timeZone?: string;
 }
 export interface Evidence {
     documentId: string;

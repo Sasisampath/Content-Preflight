@@ -12,7 +12,7 @@ const { cases } = JSON.parse(readFileSync(new URL("./variants.json", import.meta
  * reported accuracy; listing them here only stops them failing the build.
  * See "Known limitations" in the README.
  */
-const KNOWN_FAILURES = new Set<number>(JSON.parse(process.env.PREFLIGHT_KNOWN_FAILURES ?? "null") ?? [18, 22, 40]);
+const KNOWN_FAILURES = new Set<number>(JSON.parse(process.env.PREFLIGHT_KNOWN_FAILURES ?? "null") ?? []);
 
 test("phrasing variants: measured accuracy", async () => {
   const rows: Array<{ id: number; text: string; expected: string[]; got: string[]; pass: boolean }> = [];

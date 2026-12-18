@@ -64,6 +64,10 @@ export interface Lexicon {
     plans: string[];
     features: FeatureEntry[];
     events: EventEntry[];
+    /** Events that have approved clock times, one entry per event. */
+    timeEvents: EventEntry[];
+    /** Kinds of plan limit named by the approved facts beyond the built-in ones ("vehicle", "guest pass"). */
+    limitUnits: string[];
     /** Discover feature and event names from wording instead of matching known ones. */
     draft: boolean;
     signature: string;
@@ -78,11 +82,6 @@ export interface Mention extends Span {
 }
 /** Plan names in a piece of text: approved ones, plus any other "X plan" or "X tier". */
 export declare function findPlans(text: string, lexicon: Lexicon): Mention[];
-/**
- * Product names in a piece of text. Besides the approved products, a name
- * that shares an approved product's brand word ("Tessera Vault" next to
- * "Tessera Relay") is recognised as a different product.
- */
 export declare function findProducts(text: string, lexicon: Lexicon): Mention[];
 export interface ScopeContext {
     statement: Statement;
@@ -90,8 +89,11 @@ export interface ScopeContext {
     documentProduct: string | null;
     plans: Mention[];
     products: Mention[];
+    /** The whole text around the statement when it is short enough to be about one thing (a poster, an invitation); otherwise empty. */
+    shortText: string;
 }
-export declare function scopeContext(statement: Statement, lexicon: Lexicon, documentProduct: string | null): ScopeContext;
+export declare const SHORT_TEXT = 700;
+export declare function scopeContext(statement: Statement, lexicon: Lexicon, documentProduct: string | null, documentText?: string): ScopeContext;
 /**
  * Which plan a value belongs to. Looks, in order, at the statement itself,
  * earlier sentences of the same paragraph, the nearest sub-heading and the

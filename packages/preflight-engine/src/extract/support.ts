@@ -1,9 +1,9 @@
+import { NUMBER_WORDS, parseNumberWords } from "../text";
 import type { Claim, ScopeContext } from "./model";
 import { resolvePlan, resolveProduct } from "./model";
 
-const WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, six: 6, eight: 8, twelve: 12, next: 1 };
-const DURATION = /\b(\d+(?:\.\d+)?|one|two|three|four|six|eight|twelve|next)[\s-]?(business|working)?[\s-]?(minutes?|mins?|hours?|hrs?|days?)\b/gi;
-const RESPONSE_CUE = /\b(?:first response|initial response|respon(?:se|ses|d|ds|ding)|repl(?:y|ies|ying)|hear back|get back to|acknowledg\w+)\b/i;
+const DURATION = new RegExp(`\\b(\\d+(?:\\.\\d+)?|${NUMBER_WORDS}|next|an?)[\\s-]?(business|working)?[\\s-]?(minutes?|mins?|hours?|hrs?|days?)\\b`, "gi");
+const RESPONSE_CUE = /\b(?:first response|initial response|respon(?:se|ses|d|ds|ding)|repl(?:y|ies|ying)|hears? back|gets? back to|acknowledg\w+)\b/i;
 const COMMITMENT_CUE = /\b(?:within|in under|in less than|under|sla|target|guarantee\w*|no later than|response time (?:is|of))\b|\d[\s-]?(?:hour|minute|day)\s+(?:first |initial )?response/i;
 // A customer's own before-and-after numbers are a result, not a commitment.
 const RESULT_NOT_COMMITMENT = /\b(?:cut|cuts|reduc\w+|improv\w+|dropp\w+|fell|averag\w+|median|went from|down from)\b/i;
@@ -29,7 +29,9 @@ export function formatDuration(value: number, unit: string): string {
 export function extractSupport(context: ScopeContext): Claim[] {
   const { statement } = context;
   const text = statement.text;
-  if (!RESPONSE_CUE.test(text) || !COMMITMENT_CUE.test(text) || RESULT_NOT_COMMITMENT.test(text)) return [];
+  // In a table, the column heading ("First response") says what the cell is.
+  const headings = (statement.page.annotations ?? []).filter((entry) => entry.start >= statement.start && entry.end <= statement.end).map((entry) => entry.context).join(" ");
+  if (!RESPONSE_CUE.test(`${text} ${headings}`) || !COMMITMENT_CUE.test(text) || RESULT_NOT_COMMITMENT.test(text)) return [];
   const claims: Claim[] = [];
   DURATION.lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -39,7 +41,9 @@ export function extractSupport(context: ScopeContext): Claim[] {
   const metric = /\bresol\w+/i.test(text) && !/\bfirst response|initial response\b/i.test(text) ? "resolution" : "first_response";
 
   matches.forEach((found, index) => {
-    const amount = WORDS[found[1].toLowerCase()] ?? Number(found[1]);
+    const word = found[1].toLowerCase();
+    const amount = /^\d/.test(word) ? Number(word) : /^(?:next|an?)$/.test(word) ? 1 : parseNumberWords(word);
+    if (amount === null) return;
     const normal = normaliseDuration(amount, found[3], !!found[2]);
     const absolute = { start: statement.start + found.index, end: statement.start + found.index + found[0].length };
     const previousEnd = statement.start + (index ? matches[index - 1].index + matches[index - 1][0].length : 0);

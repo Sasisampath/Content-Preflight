@@ -1,4 +1,4 @@
-import type { Page } from "../types";
+import type { Page, PageAnnotation } from "../types";
 import type { ParsedSource } from "./html";
 
 function isHeading(line: string, previous: string | undefined, next: string | undefined): boolean {
@@ -11,6 +11,26 @@ function isHeading(line: string, previous: string | undefined, next: string | un
   // ALL CAPS line, or a short numbered heading such as "2. List prices".
   if (/[A-Z]{3}/.test(text) && !/[a-z]/.test(text)) return true;
   return /^\d+(\.\d+)*[.)]?\s+[A-Z][^.!?]*$/.test(text) && text.length <= 60;
+}
+
+/** "Plan | Monthly | Annual" rows: each later cell is annotated with its column heading. */
+function tableAnnotations(text: string): PageAnnotation[] {
+  const annotations: PageAnnotation[] = [];
+  let header: string[] | null = null;
+  let offset = 0;
+  for (const line of text.split("\n")) {
+    if (!line.includes(" | ")) header = null;
+    else if (!header) header = line.split(" | ").map((cell) => cell.replace(/^\s*\|?\s*|\s*\|?\s*$/g, ""));
+    else {
+      let at = offset;
+      line.split(" | ").forEach((cell, column) => {
+        if (column > 0 && header![column]) annotations.push({ start: at, end: at + cell.length, context: header![column] });
+        at += cell.length + 3;
+      });
+    }
+    offset += line.length + 1;
+  }
+  return annotations;
 }
 
 /**
@@ -45,7 +65,8 @@ export function parsePlainText(source: string): ParsedSource {
     while (to > from && /\s/.test(source[to - 1])) to--;
     if (to <= from) return;
     const text = source.slice(from, to);
-    pages.push({ number: pages.length + 1, label: entry.label, text });
+    const annotations = tableAnnotations(text);
+    pages.push({ number: pages.length + 1, label: entry.label, text, ...(annotations.length ? { annotations } : {}) });
     const start = Array.from({ length: text.length }, (_, i) => from + i);
     maps.push({ start, end: start.map((value) => value + 1) });
   });
