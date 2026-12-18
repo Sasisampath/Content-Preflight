@@ -10,11 +10,11 @@ The engine makes no network calls, and the site now carries its own fonts, libra
 
 ## Levels, in the order to try them
 
-### Level 0 — the public site
+### Level 0 — the public site (for judges to try)
 
-Open https://content-preflight.vercel.app. It needs no account. If it loads promptly, use it. On a slow venue network the first PDF preview can take a few seconds; if it does, switch to Level 1 before you start, not mid-demo.
+https://content-preflight.vercel.app needs no account. Give this address to the judges. For your own presentation, prefer Level 1: on a slow venue network the first PDF preview can take a few seconds, and during heavy automated testing the host refused some rapid requests (see `release-evidence/RELEASE.md`). The local copy has neither problem.
 
-### Level 1 — the same product, served from this laptop
+### Level 1 — the same product, served from this laptop (present from this)
 
 This is the full product, identical to the public site. From the repository root:
 

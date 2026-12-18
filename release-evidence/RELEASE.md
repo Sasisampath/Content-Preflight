@@ -18,9 +18,15 @@ To roll back production without rewriting history: in the Vercel dashboard, open
 | Browser, local build (`npm run test:browser`) | 22 passed, 0 failed, 0 skipped (11 scenarios × desktop 1366×840 and mobile 390×844) |
 | Browser, GitHub Actions on Ubuntu | passed |
 | Presentation kit verifier | passed; posters and brochure byte-identical to the engine's files |
-| Browser, against the public URL | 20 passed, 2 failed, 0 skipped — see below |
+| Browser, against the public URL | Best run: 20 passed, 2 failed, 0 skipped. Other runs had 2 to 4 extra intermittent failures — see below |
 
-Against the public URL, the 2 failures are one original test on both screen sizes: `workspace.spec.cjs` "upload entry, focus management and workspace recovery". It begins by blocking every `https://` request to prove the page works without outside hosts, which also blocks an https site itself. It passes locally and in CI, and was left unchanged. On the first production run two further scenarios failed on a 5-second wait and a 30-second page load; both passed on four consecutive re-runs, so they are recorded as network timing, not defects.
+**The 2 expected failures against the public URL** are one original test on both screen sizes: `workspace.spec.cjs` "upload entry, focus management and workspace recovery". It begins by blocking every `https://` request to prove the page works without outside hosts, which also blocks an https site itself. It passes locally and in CI and was left unchanged.
+
+**Intermittent failures against the public URL.** I ran the suite against production about ten times in half an hour. Different scenarios failed in different runs (a wait timing out, a page load stalling), and each passed when re-run alone (20 of 20 isolated re-runs). Probing the site straight afterwards, 7 of 40 rapid requests for one file returned HTTP 403; six requests five seconds apart, and a later burst of 25, all returned 200. That pattern fits Vercel throttling a burst of automated traffic from one address. I could not capture a response header that confirms it, so treat the cause as likely, not proven. No failure reproduced locally, in CI, or at a normal browsing pace.
+
+What this means for the day: one person using the site is fine. If a whole room opens it at once from one venue network, some loads could be refused. **Present from the local copy (`npm start`) and give the judges the public URL to try afterwards.**
+
+`playwright.config.cjs` now allows longer waits when `PREFLIGHT_URL` is set, because a remote run downloads the 2 MB PDF reader afresh in every test. Local and CI timeouts are unchanged, and no assertion was changed.
 
 ## What "offline" means here
 
