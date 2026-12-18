@@ -8,12 +8,10 @@
 <meta name="description" content="Find contradictory content before AI repeats it. An interactive concept prototype for content teams.">
 <meta name="theme-color" content="#090B10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='5' width='22' height='22' rx='5' fill='%23090B10' stroke='%23E80B5E' stroke-width='2'/%3E%3Cpath d='M10 17l4 4 8-10' fill='none' stroke='%23ff91bf' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/preflight.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 <link rel="stylesheet" href="css/workspace.css">
 </head>
 <body>
@@ -102,7 +100,12 @@
 </section>
 <section class="solid demo-section" id="demo">
   <div class="wrap">
-    <header class="sec-head center"><span class="section-kicker">Interactive demo</span><h2 class="h2" data-split>Try it with your own eyes.</h2><p class="lead">Change the approved event time, inspect the conflicts and fix them. Then test the answer again.</p></header>
+    <header class="sec-head center"><span class="section-kicker">Interactive demo</span><h2 class="h2" data-split>Try it with your own eyes.</h2><p class="lead">Two demonstrations run the real engine in your browser. Nothing is uploaded and no AI model is called.</p></header>
+    <div class="entry-grid" id="entries">
+      <a class="entry-card spot" href="#studio" data-workspace="posters"><span class="entry-kicker">Demo 1 · two minutes</span><strong>Event Poster Challenge</strong><span class="entry-copy">Four printed posters and one approved event brief. Find which posters give the wrong time, and see why a different event at the same hour is left alone.</span><span class="entry-go">Open the posters <i aria-hidden="true">→</i></span></a>
+      <a class="entry-card spot" href="#studio" data-workspace="sample"><span class="entry-kicker">Demo 2 · three minutes</span><strong>Enterprise Content Audit</strong><span class="entry-copy">A fact sheet, a 12-page sales brochure, a website and partner documents. Change the approved price live and watch which statements fall out of date.</span><span class="entry-go">Open the audit <i aria-hidden="true">→</i></span></a>
+    </div>
+    <p class="entry-note">Or try the small rule-based example below: change the approved event time, inspect the conflicts and fix them.</p>
     <div class="demo-shell" id="mock">
       <div class="app-header"><div class="app-title"><span class="mark small-mark"><span></span></span><div><b>Content Preflight</b><small>Partner Summit · sample workspace</small></div></div><span class="sandbox-badge">Sample data</span><button class="reset-btn" id="reset" type="button">Reset demo</button></div>
       <div class="app-main">
@@ -147,10 +150,10 @@
 </section>
 </main>
 <footer class="footer"><div class="wrap footer-top"><a href="#top" class="brand"><span class="mark"><span></span></span>Content Preflight</a><p>Built for the Content, Reimagined! Trust challenge.</p><a href="#demo">Try the demo</a></div><div class="wordmark" aria-hidden="true">preflight.</div><div class="wrap legal"><span>© 2026 Content Preflight · prototype</span><span>Motion foundation: <a href="https://github.com/MiddleSugar7000/lumen-saas-landing-page-template" target="_blank" rel="noopener">Lumen by Vantle</a> · <a href="LICENSE" target="_blank">MIT licence</a></span></div></footer>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js" defer></script>
+<script src="vendor/gsap/gsap.min.js" defer></script>
+<script src="vendor/gsap/ScrollTrigger.min.js" defer></script>
+<script src="vendor/gsap/SplitText.min.js" defer></script>
+<script src="vendor/lenis/lenis.min.js" defer></script>
 <script type="module" src="js/scene-loader.js"></script>
 <script src="js/motion.js" defer></script>
 <script src="js/model.js" defer></script>

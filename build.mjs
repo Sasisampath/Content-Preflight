@@ -8,3 +8,15 @@ for(const file of ['preflight-engine.js','preflight-pdf.js','pdf.worker.min.mjs'
 }
 await cp('packages/preflight-engine/THIRD_PARTY_LICENSES.md',target+'/THIRD_PARTY_LICENSES.md');
 await cp('frontend/workspace.js','public-build/js/workspace.js');
+// Libraries and fonts are served from the site itself, so the page needs no other host.
+const vendor='public-build/vendor',modules='node_modules/';
+await mkdir(vendor+'/fonts',{recursive:true});
+await cp(modules+'three/build/three.module.min.js',vendor+'/three/three.module.min.js');
+for(const dir of ['postprocessing','shaders'])await cp(modules+'three/examples/jsm/'+dir,vendor+'/three/addons/'+dir,{recursive:true});
+await cp(modules+'three/LICENSE',vendor+'/three/LICENSE');
+for(const file of ['gsap.min.js','ScrollTrigger.min.js','SplitText.min.js'])await cp(modules+'gsap/dist/'+file,vendor+'/gsap/'+file);
+await cp(modules+'lenis/dist/lenis.min.js',vendor+'/lenis/lenis.min.js');
+await cp(modules+'lenis/LICENSE',vendor+'/lenis/LICENSE');
+await cp(modules+'@fontsource-variable/geist/files/geist-latin-wght-normal.woff2',vendor+'/fonts/geist-latin-wght-normal.woff2');
+await cp(modules+'@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2',vendor+'/fonts/geist-mono-latin-wght-normal.woff2');
+await cp(modules+'@fontsource-variable/geist/LICENSE',vendor+'/fonts/LICENSE');

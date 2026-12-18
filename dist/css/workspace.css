@@ -220,3 +220,32 @@
 #studio .impact-branches button[aria-pressed=true]{outline:2px solid #aa96f4}
 #studio [data-changed-finding]{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
 @media(max-width:600px){.studio-bar{flex-wrap:nowrap;padding:13px 16px}.studio-bar h2{font-size:20px}.studio-bar button{flex-shrink:0}.studio-body{padding:16px}.guide{flex-wrap:nowrap}.pip{flex:none}}
+/* Demo entry points, poster wall and page thumbnails */
+.entry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px;margin:0 auto 18px;max-width:980px}
+.entry-card{display:grid;gap:10px;align-content:start;padding:26px;border-radius:18px;border:1px solid #e80b5e55;background:linear-gradient(140deg,#e80b5e22,#7954e814 55%,#10131b);color:inherit;text-decoration:none;transition:transform .25s,border-color .25s,box-shadow .25s}
+.entry-card:hover,.entry-card:focus-visible{transform:translateY(-3px);border-color:#ff91bf;box-shadow:0 18px 50px #e80b5e2e}
+.entry-card strong{font-size:clamp(22px,2.4vw,28px);line-height:1.15;letter-spacing:-.02em}
+.entry-kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#ff91bf}
+.entry-copy{color:#c7c9d3;font-size:15px;line-height:1.55}
+.entry-go{margin-top:6px;font-weight:600;color:#fff;min-height:44px;display:flex;align-items:center;gap:8px}
+.entry-note{text-align:center;color:#a9abb8;font-size:14px;margin:0 0 28px}
+.studio-demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
+#studio .studio-demos button{display:grid;gap:6px;padding:18px;min-height:44px;font-weight:600;font-size:17px;background:linear-gradient(140deg,#e80b5e1f,#7954e814);border-color:#e80b5e66}
+#studio .studio-demos button small{font-weight:400;font-size:14px;line-height:1.45}
+.studio-intro{color:#ded8ed;border-left:2px solid #e80b5e;padding-left:12px}
+.studio-wall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,45%),1fr));gap:14px}
+.studio-wall figure{margin:0;display:grid;gap:8px;justify-items:center}
+.studio-wall figcaption{font-size:13px;color:#bbbcca;text-align:center;overflow-wrap:anywhere}
+.studio-thumb{display:block;min-height:60px}
+.studio-thumb canvas{display:block;width:100%;max-width:170px;height:auto;border-radius:6px;box-shadow:0 8px 24px #0009;margin:0 auto}
+#studio .impact-branches button .studio-thumb{order:-1;margin-bottom:6px}
+#studio .impact-branches button .studio-thumb canvas{max-width:120px}
+.studio-why{border:1px solid #59ac8577;border-radius:12px;padding:16px;background:#59ac8512;display:grid;gap:10px}
+.studio-why h4{font-size:17px;color:#c8ffe1}
+#studio-view > small[data-status]{font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+#studio-view > small[data-status="verified"]{color:#95e9b7}
+#studio-view > small:is([data-status="conflict"],[data-status="outdated"]){color:#ffad93}
+#studio-view > small[data-status="historical"]{color:#c6b1ff}
+#studio button:not(.btn),#studio .btn{min-height:44px}
+.studio-preview.has-page{max-height:min(62svh,560px)}
+.studio-preview.has-page canvas{margin:8px auto 14px;border-radius:4px}

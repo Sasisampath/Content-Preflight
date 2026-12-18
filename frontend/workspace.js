@@ -1,7 +1,7 @@
 const dialog = document.querySelector("#studio"),
   view = dialog.querySelector("#studio-view"),
   errorBox = dialog.querySelector("#studio-error");
-let asOf, changed = [], engine,
+let asOf, changed = [], engine, mode = "",
   documents = [],
   facts = [],
   source = "",
@@ -66,7 +66,7 @@ async function api() {
   return engine;
 }
 function reset() {
-  asOf = undefined; changed = []; factIndex = 0; selected = null;
+  asOf = undefined; changed = []; factIndex = 0; selected = null; mode = "";
   documents = [];
   facts = [];
   source = "";
@@ -105,12 +105,35 @@ function setup() {
     drop.classList.remove("over");
     run(() => receive([...e.dataTransfer.files]));
   };
-  button("Open fictional sample workspace", sample);
+  element("h3", "Or open a demonstration");
+  const demos = element("div", "", view, "studio-demos");
+  const poster = button("Event Poster Challenge", posters, demos);
+  element("small", "Four event posters and one approved brief. Two posters give the wrong time.", poster);
+  const audit = button("Enterprise Content Audit", sample, demos);
+  element("small", "Seven sales and support documents checked against an approved fact sheet, with a live price change.", audit);
+}
+async function posters() {
+  state("receive", "Opening the event posters…");
+  const data = await (await api()).getPosterWorkspace();
+  reset();
+  mode = "posters";
+  documents = data.documents;
+  facts = data.approvedFacts;
+  question = data.suggestedQuestion || data.sampleQuestions?.[0] || "";
+  source = data.authoritativeDocumentId;
+  asOf = data.asOf;
+  for (const raw of engine.getPosterFiles()) {
+    const doc = documents.find((d) => d.name === raw.name);
+    if (doc) originals.set(doc.id, new File([raw.data], raw.name, { type: raw.type }));
+  }
+  factIndex = "all";
+  onboard();
 }
 async function sample() {
   state("receive", "Opening the sample documents…");
   const data = await (await api()).getDemoWorkspace();
   reset();
+  mode = "sample";
   documents = data.documents;
   facts = data.approvedFacts;
   question = data.suggestedQuestion || "";
@@ -125,6 +148,7 @@ async function sample() {
 }
 async function receive(files) {
   if (!files.length) return;
+  if (!documents.length) { mode = "upload"; factIndex = "all"; }
   state("receive", "Extracting documents…");
   const engine = await api(),
     accepted = [],
@@ -152,7 +176,57 @@ async function receive(files) {
   if (accepted.length)
     state("idle", "Documents received. Choose the authoritative source.");
 }
-function preview(d, excerpt = "", page = 1) {
+async function pdfPage(d, page, scale, excerpt = "") {
+  const file = originals.get(d.id);
+  if (!file) throw Error("No original file");
+  const pdfjs = await import("./engine/preflight-pdf.js");
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL("./engine/pdf.worker.min.mjs", import.meta.url).href;
+  let task = pdfCache.get(d.id);
+  if (!task) {
+    task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
+    pdfCache.set(d.id, task);
+  }
+  const pdf = await task.promise;
+  const pageNo = Math.min(pdf.numPages, Math.max(1, Number(page) || 1));
+  const p = await pdf.getPage(pageNo), vp = p.getViewport({ scale });
+  const sheet = document.createElement("canvas");
+  sheet.width = vp.width;
+  sheet.height = vp.height;
+  await p.render({ canvas: sheet, viewport: vp }).promise;
+  // Outline the quoted words on the page itself, using the positions PDF.js reports for the page's own text.
+  let top = null;
+  const wanted = excerpt.replace(/\s+/g, "");
+  if (wanted) {
+    const items = (await p.getTextContent()).items.filter((item) => item.str && item.str.trim());
+    let joined = "";
+    const owner = [];
+    items.forEach((item, index) => { for (const ch of item.str.replace(/\s+/g, "")) { joined += ch; owner.push(index); } });
+    const at = joined.indexOf(wanted);
+    if (at >= 0) {
+      const ctx = sheet.getContext("2d");
+      for (const index of new Set(owner.slice(at, at + wanted.length))) {
+        const item = items[index], m = pdfjs.Util.transform(vp.transform, item.transform);
+        const height = Math.hypot(m[2], m[3]), width = item.width * scale;
+        const box = [m[4] - 6, m[5] - height - 4, width + 12, height * 1.3 + 8];
+        ctx.fillStyle = "#ffd84d40";
+        ctx.fillRect(...box);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#ffd84d";
+        ctx.strokeRect(...box);
+        top = top === null ? box[1] : Math.min(top, box[1]);
+      }
+    }
+  }
+  return { sheet, pageNo, pages: pdf.numPages, top };
+}
+// A small picture of the first page of a PDF, drawn from the uploaded file itself.
+function thumbnail(d, parent) {
+  if (d.type !== "pdf" || !originals.has(d.id) || !["ok", "partial", "ocr_required"].includes(d.ingestion.status)) return;
+  const slot = element("span", "", parent, "studio-thumb");
+  slot.setAttribute("aria-hidden", "true");
+  pdfPage(d, 1, 0.42).then(({ sheet }) => { if (slot.isConnected) slot.append(sheet); }).catch(() => slot.remove());
+}
+function preview(d, excerpt = "", page = 1, drawPage = true) {
   if (!d) return;
   const host = element("div", "", view, "studio-preview");
   host.tabIndex = 0;
@@ -178,30 +252,16 @@ function preview(d, excerpt = "", page = 1) {
     };
     return;
   }
-  (async () => {
-    const url = "./engine/preflight-pdf.js",
-      pdfjs = await import(url);
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL("./engine/pdf.worker.min.mjs",import.meta.url).href;
-    const bytes = await file.arrayBuffer();
+  if (!drawPage) return;
+  pdfPage(d, page, 1.25, excerpt).then(({ sheet, pageNo, pages, top }) => {
     if (!host.isConnected) return;
-    let task = pdfCache.get(d.id);
-    if (!task) {
-      task = pdfjs.getDocument({data:new Uint8Array(bytes),isEvalSupported:false});
-      pdfCache.set(d.id, task);
-    }
-    const pdf=await task.promise;
-    if (!host.isConnected) return;
-    const pageNo = Math.min(pdf.numPages, Math.max(1, Number(page) || 1));
-    const p = await pdf.getPage(pageNo),
-      vp = p.getViewport({ scale: 1.25 });
-    const sheet = document.createElement("canvas");
-    sheet.width = vp.width;
-    sheet.height = vp.height;
-    await p.render({ canvas: sheet, viewport: vp }).promise;
     const label = document.createElement("p");
-    label.textContent = "Original PDF · page " + pageNo + " of " + pdf.numPages;
+    label.textContent = "Original PDF · page " + pageNo + " of " + pages;
     host.prepend(label, sheet);
-  })().catch((e) =>
+    host.classList.add("has-page");
+    // Bring the outlined words into view inside the preview.
+    if (top !== null) host.scrollTop = Math.max(0, sheet.offsetTop - host.offsetTop + top * (sheet.clientHeight / sheet.height) - host.clientHeight / 2);
+  }).catch((e) =>
     element("p", "PDF preview unavailable · " + e.message, host),
   );
 }
@@ -209,6 +269,8 @@ function onboard() {
   result = verification = undefined;
   clear();
   state("idle", "Review the source and its approved facts before scanning.");
+  if (mode === "posters") element("p", "Event Poster Challenge · fictional posters for Halcyon Systems. The approved event brief is the source of truth; every poster is checked against it.", view, "studio-intro");
+  if (mode === "sample") element("p", "Enterprise Content Audit · fictional documents for Halcyon Systems' product Tessera Relay. The approved fact sheet is the source of truth.", view, "studio-intro");
   element("h3", "Select approved source");
   const label = element("label", "Authoritative document"),
     select = element("select", "", label);
@@ -226,7 +288,7 @@ function onboard() {
   select.onchange = () => {
     source = select.value;
     facts = source ? engine.extractApprovedFacts(documents.find(d=>d.id===source),{asOf}) : [];
-    factIndex=0;changed=[];onboard();
+    factIndex=mode==="sample"?0:"all";changed=[];onboard();
   };
   const d = documents.find((d) => d.id === source);
   if (d) {
@@ -244,6 +306,15 @@ function onboard() {
     if (facts.length) button("Scan documents", scan, view, true);
   }
   element("h3", "Document previews");
+  const pdfs = documents.filter((d) => d.type === "pdf" && originals.has(d.id) && ["ok", "partial", "ocr_required"].includes(d.ingestion.status));
+  if (pdfs.length) {
+    const wall = element("div", "", view, "studio-wall");
+    for (const d of pdfs) {
+      const figure = element("figure", "", wall);
+      thumbnail(d, figure);
+      element("figcaption", d.name.replace(/\.pdf$/i, "") + " · first of " + pages(d).length + (pages(d).length === 1 ? " page" : " pages"), figure);
+    }
+  }
   button("Add documents", setup);
   for (const doc of documents) {
     const detail = element("details");
@@ -285,6 +356,30 @@ async function scan(before) {
   results();
 }
 const severity=["conflict","outdated","insufficient_evidence","verified","historical"];
+// When a flagged value also appears, correctly, for a different event or plan, say why
+// that one was left alone. Every word of the explanation comes from the engine's findings.
+function sameValueOtherSubject(findings) {
+  const fact = (f) => facts.find((x) => x.id === f.factId);
+  const same = (a, b) => String(a ?? "").replace(/\s+/g, "").toLowerCase() === String(b ?? "").replace(/\s+/g, "").toLowerCase();
+  const notes = [];
+  for (const wrong of findings.filter((f) => ["conflict", "outdated"].includes(f.status) && fact(f))) {
+    for (const fine of findings) {
+      const a = fact(wrong), b = fact(fine);
+      if (fine.status !== "verified" || !b || fine.documentId === wrong.documentId || b.key !== a.key || b.subject === a.subject) continue;
+      if (!same(fine.claimValue, wrong.claimValue)) continue;
+      if (notes.some((n) => n.fine.id === fine.id)) continue;
+      notes.push({ wrong, fine, a, b });
+    }
+  }
+  if (!notes.length) return;
+  const box = element("section", "", view, "studio-why");
+  element("h4", "Same value, different " + (notes[0].a.category === "time" || notes[0].a.category === "date" ? "event" : "subject") + ": not a contradiction", box);
+  const name = (id) => documents.find((d) => d.id === id)?.name ?? "";
+  for (const { wrong, fine, a, b } of notes) {
+    element("p", name(fine.documentId) + " also says “" + fine.excerpt + "”, the same value that is flagged in " + name(wrong.documentId) + ". It is about " + b.subject + ", not " + a.subject + ", so it is checked against that event's own approved fact (" + engine.describeFact(b) + ") and matches.", box);
+    element("blockquote", fine.reason, box);
+  }
+}
 function factLabel(fact){return [fact.scope.plan || fact.subject,fact.attribute,engine.describeFact(fact)].join(" · ")}
 let factIndex = 0;
 function results() {
@@ -304,12 +399,14 @@ function results() {
   if (facts.length > 1) {
     const label = element("label", "Inspect approved fact");
     const choice = element("select", "", label);
+    element("option", "All " + facts.length + " approved facts", choice).value = "all";
     facts.forEach((fact, index) => {element("option", factLabel(fact), choice).value = index;});
-    choice.value = String(Math.min(factIndex, facts.length - 1));
-    activeFact = facts[Number(choice.value)];
-    choice.onchange = () => {factIndex = Number(choice.value);selected = null;results();};
+    choice.value = factIndex === "all" ? "all" : String(Math.min(factIndex, facts.length - 1));
+    activeFact = factIndex === "all" ? undefined : facts[Number(choice.value)];
+    choice.onchange = () => {factIndex = choice.value === "all" ? "all" : Number(choice.value);selected = null;results();};
   }
-  if (activeFact) element("div", factLabel(activeFact), view, "impact-root");
+  const every = facts.length > 1 && !activeFact;
+  element("div", every ? "All " + facts.length + " approved facts · " + (documents.find((d) => d.id === source)?.name ?? "") : activeFact ? factLabel(activeFact) : "", view, "impact-root");
   const growth=facts.find(isGrowth);
   if(growth){
     const label=element("label","Growth monthly price (USD)"),price=element("input","",label);
@@ -333,7 +430,7 @@ function results() {
       }
     });
   }
-  const associated = findings.filter(f=>f.factId===activeFact?.id || !f.factId);
+  const associated = every ? findings : findings.filter(f=>f.factId===activeFact?.id || !f.factId);
   const branches = element("div", "", view, "impact-branches");
   for (const d of documents) {
     const list = associated.filter((f) => f.documentId === d.id).sort((a,b)=>severity.indexOf(a.status)-severity.indexOf(b.status)),
@@ -342,7 +439,7 @@ function results() {
       ? statuses.find((s) => s.documentId === d.id)
       : statuses?.[d.id];
     if (facts.length > 1 && !list.length && d.id !== source) continue;
-    const status = (facts.length > 1 ? list[0]?.status : undefined) ??
+    const status = (facts.length > 1 && !every ? list[0]?.status : undefined) ??
       entry?.status ??
       (typeof entry === "string" ? entry : list[0]?.status) ??
       "No status supplied";
@@ -356,7 +453,9 @@ function results() {
     );
     element("small", status.replaceAll("_", " "), b).dataset.status = status;
     b.setAttribute("aria-pressed", String(selected === d.id));
+    thumbnail(d, b);
   }
+  sameValueOtherSubject(findings);
   if (selected) {
     const d = documents.find((d) => d.id === selected);
     element("h3", d.name);
@@ -366,13 +465,16 @@ function results() {
       element("p", "No finding supplied for this document.");
       preview(d);
     }
+    const drawn = new Set();
     for (const f of list) {
       element(
         "small",
         f.status.replaceAll("_", " ") +
           (" · " + f.location),
-      );
-      preview(d, f.excerpt, f.page);
+      ).dataset.status = f.status;
+      // Draw each PDF page once; later findings on the same page show their highlighted text only.
+      preview(d, f.excerpt, f.page, !drawn.has(f.page));
+      drawn.add(f.page);
       element("small", "Source evidence");
       element("blockquote", f.excerpt || "No excerpt supplied");
       element("small", "Approved source excerpt");
@@ -541,11 +643,14 @@ document.addEventListener(
     e.preventDefault();
     e.stopImmediatePropagation();
     dialog.showModal();
-    if (result) results();
+    const want = link.dataset.workspace;
+    const demo = want === "posters" ? posters : want === "sample" ? sample : null;
+    if (demo && documents.length && mode !== want) run(demo);
+    else if (result) results();
     else if (documents.length) onboard();
     else {
       setup();
-      if (link.dataset.workspace === "sample") run(sample);
+      if (demo) run(demo);
     }
   },
   true,
