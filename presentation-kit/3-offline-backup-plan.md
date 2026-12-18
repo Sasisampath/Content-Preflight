@@ -28,6 +28,8 @@ What was checked: the automated browser suite runs both demonstrations against t
 
 What was **not** checked: a rehearsal with Wi-Fi physically switched off. The blocked-network test is a simulation of that. Rehearse once with Wi-Fi off before the day.
 
+**Models and the network.** Gemini and OpenAI need the internet and the keys in `.env.local`. If either is missing, the app shows that model as off and the Event Poster Challenge and Enterprise Content Audit work exactly as before. Do not start demos 3 to 5 in `5-ai-roles.md` without a connection.
+
 ### Level 2 — the engine playground
 
 A plain developer page that drives the same engine from source. It is not the product interface; say so if you use it.

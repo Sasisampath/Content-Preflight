@@ -2,3 +2,8 @@ node_modules/
 public-build/
 test-results/
 .vercel/
+
+# Local secrets: never commit
+.env
+.env.local
+.env.*.local

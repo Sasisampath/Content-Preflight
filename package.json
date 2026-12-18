@@ -5,9 +5,12 @@
   "scripts": {
     "test": "node test-model.cjs",
     "build": "node build.mjs",
-    "start": "node build.mjs && node serve.mjs",
+    "start": "node build.mjs && node server.mjs",
+    "smoke": "node server/smoke.mjs",
     "test:browser": "playwright test",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "test:server": "node --test server/validate.test.mjs",
+    "test:models": "playwright test -c playwright.models.config.cjs"
   },
   "repository": {
     "type": "git",

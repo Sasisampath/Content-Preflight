@@ -13,39 +13,40 @@ Open the site and choose **Live demo**.
 
 You can also choose **Upload documents** and use your own PDF, HTML or text files. The files for both demonstrations are in `presentation-kit/digital/`.
 
+## Three roles
+
+- **Gemini sees.** It reads images and scans into text, and compares a new image with an approved reference.
+- **The engine verifies.** Fixed rules compare prices, dates, times, limits, features and response times with the approved source, in the browser. No model takes part.
+- **OpenAI judges meaning.** It reports where wording changes what the approved source says, explains findings, and words replies.
+
+A model never changes an engine status. Its quotes are checked against the documents, its rewordings and replies are checked by the engine, and every AI finding is shown apart and marked for human review. See `presentation-kit/5-ai-roles.md`.
+
 ## Run it
 
-Use Node 24 or later. From the repository root, once:
-
-```sh
+```bash
 npm ci
 npm ci --prefix packages/preflight-engine
+cp .env.example .env.local   # then put your two keys in .env.local
+npm run smoke                # asks each provider once
+npm start                    # http://127.0.0.1:4177
 ```
 
-Then, each time:
-
-```sh
-npm start
-```
-
-Open `http://127.0.0.1:4177`. This builds the site into `public-build/` and serves it from this computer. It needs no internet connection: the fonts, libraries, sample documents and PDF worker are all served locally, and the engine calls no outside service. Set `PORT` to use another port.
+`.env.local` is ignored by Git and read only by the local server (`server.mjs`); keys never reach the browser. Without keys the app still runs: the two demonstrations and your own PDF, HTML and text files work, and the model features are shown as off.
 
 ## Test
 
-```sh
-npm test                                   # 10 assertions on the landing page's small time model
+```bash
+npm test                              # 10 model assertions
+npm run test:server                   # 7 checks on model output (no network)
 npm test --prefix packages/preflight-engine   # 57 engine tests
-npx playwright install chromium            # once
-npm run test:browser                       # 22 browser tests: 11 scenarios on desktop and mobile sizes
+npm run test:browser                  # 22 browser tests, no keys needed
+npm run test:models                   # 6 browser tests against the real APIs; needs both keys
 ```
 
-The browser suite builds nothing itself: run `npm run build` (or `npm start`) first. It includes the four original acceptance scenarios unchanged (`tests/integration.spec.cjs`, `tests/workspace.spec.cjs`) and seven release scenarios (`tests/release.spec.cjs`): both demonstrations, uploads from the presentation kit, time zones, switching demonstrations, and a run with every other host blocked to show the site is self-contained. That last one simulates being offline; it is not the same as switching Wi-Fi off.
-
-To repeat the browser suite against a deployment, set `PREFLIGHT_URL` to its URL. The suite saves screenshots in `release-evidence/screenshots/`.
-
-Rebuild the engine bundle only if you change the engine: `npm run build --prefix packages/preflight-engine`.
-
 ## Where things are
+
+- `server.mjs`, `server/` — the local server, the two provider clients and the checks on what they return
+- `tests-models/` — browser tests that call the real APIs
 
 | Path | What it is |
 | --- | --- |

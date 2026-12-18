@@ -15,6 +15,8 @@ Everything here is fictional (Halcyon Systems, Tessera Relay) and comes from the
 | `2-safe-questions.md` | Questions to ask on stage, with the engine's real answers. |
 | `3-offline-backup-plan.md` | What to do if the venue network or the main site fails. |
 | `4-judge-limitations.md` | Honest answers to hard technical questions. |
+- `5-ai-roles.md` — what Gemini, the engine and OpenAI each do, three more demonstrations, and their limits
+- `digital/ai-review/` — a fictional approved policy and slide text for the meaning review
 | `verify/` | A check that runs the real engine over these files, and its recorded output. |
 
 ## Printing
