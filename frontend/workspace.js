@@ -19,6 +19,9 @@ const originals = new Map(),
 let caps, opinion = null, draft = null, suggestion = null, modelProblem = "";
 // One review holds text documents (checked by the engine) and images (seen by Gemini).
 let images = [], visualReference = "", checks = { meaning: null, visual: null }, scanToken = 0, pending = false, screen = "", pip3d = null, recheck = null;
+// The redesigned shell: the sprite Pip, the screen in view, the audit's name, and how far a first run has got.
+let pip = null, pipKit = null, extras = [], workspaceName = "", phase = "", lastSig = "", lastSettle = "", obPip = null;
+const pasted = { reference: 0, content: 0 };
 const decks = new Map(), // document id → what was and was not taken from a .pptx
   references = new Set(), // document ids added as approved references
   reviewed = new Map(), // AI finding → the reviewer's decision
@@ -113,22 +116,54 @@ function element(tag, text = "", parent = view, cls = "") {
   parent.append(e);
   return e;
 }
-// Pip, the original 3D mascot, mirrors the workspace state. Each state below is set by a real event:
-// a file arriving, a request in flight, an engine result, a reviewer's decision.
-const PIP_STATE = { idle: "idle", receive: "scanning", reading: "scanning", inspect: "scanning", reviewing: "inspecting", evidence: "inspecting", conflict: "contradiction", outdated: "contradiction", approval: "awaiting", verified: "verified", insufficient_evidence: "insufficient", historical: "idle" };
-function state(mode, message) {
+// Pip mirrors the workspace. Every pose below is set by a real event: a file arriving, a request in
+// flight, an engine result, a reviewer's decision. Pip is sprite art (Page Mascot's "cube"), not 3D.
+const PIP_STATE = { idle: "idle", receive: "scanning", reading: "inspecting", inspect: "scanning", reviewing: "thinking", evidence: "evidence", conflict: "surprised", outdated: "surprised", approval: "awaiting", verified: "celebrate", insufficient_evidence: "uncertain", historical: "idle" };
+// Where a pose settles once its one-off reaction has played, so a redraw never replays a gasp or a cheer.
+const REST = { surprised: "concerned", celebrate: "idle", uncertain: "idle", error: "concerned", positive: "idle", ack: "idle", welcome: "idle" };
+// The earlier 3D mascot is kept for rollback: open the page with ?pip=3d to use it.
+const LEGACY = { idle: "idle", welcome: "tracking", curious: "curious", ack: "curious", scanning: "scanning", inspecting: "scanning", thinking: "inspecting", evidence: "inspecting", surprised: "contradiction", concerned: "contradiction", awaiting: "awaiting", positive: "corrected", celebrate: "verified", uncertain: "insufficient", error: "insufficient" };
+function pose(name, target = null) {
+  pip?.setState(name, { target });
+  obPip?.setState(name, { target });
+  pip3d?.setState(LEGACY[name] ?? "idle");
+}
+const settlePose = () => { const name = PIP_STATE[dialog.dataset.state] ?? "idle"; pose(REST[name] ?? name); };
+function state(mode, message, reaction) {
   dialog.dataset.state = mode;
   dialog.querySelector("#guide").textContent = message;
-  pip3d?.setState(PIP_STATE[mode] ?? "idle");
+  const name = reaction ?? PIP_STATE[mode] ?? "idle", sig = mode + "|" + message + "|" + name;
+  // Looking at evidence means looking toward it on the page.
+  const target = mode === "evidence" ? view.querySelector(".studio-online, .studio-note, .studio-preview") : null;
+  pose(sig === lastSig ? REST[name] ?? name : name, target);
+  lastSig = sig;
 }
+// A correction really removed a finding: a small nod, never the full celebration.
 function celebrate() {
-  if (!pip3d) return;
-  pip3d.setState("corrected");
-  setTimeout(() => pip3d?.setState(PIP_STATE[dialog.dataset.state] ?? "idle"), 2200);
+  pose("positive");
+  setTimeout(settlePose, 1300);
+}
+function show(name, title) {
+  screen = name;
+  dialog.dataset.screen = name;
+  dialog.querySelector("#guide-title").textContent = title;
+  syncNav();
+}
+function syncNav() {
+  const current = { setup: "audit", welcome: "audit", onboard: "sources", results: "findings", analysis: "findings" }[screen];
+  const any = Boolean(documents.length || images.length);
+  for (const item of dialog.querySelectorAll("[data-nav]")) {
+    const key = item.dataset.nav;
+    if (key === current) item.setAttribute("aria-current", "page"); else item.removeAttribute("aria-current");
+    item.disabled = key === "sources" ? !any : key === "findings" || key === "ask" ? !result : false;
+  }
+  let open = 0;
+  if (result) open = full() ? openItems(result.findings).open : result.findings.filter((f) => ["conflict", "outdated"].includes(f.status)).length;
+  dialog.querySelector("#nav-count").textContent = result && open ? String(open) : "";
+  dialog.querySelector("#studio-title").textContent = workspaceName.trim() || "Review workspace";
 }
 async function mountOriginalPip() {
-  if (dialog.dataset.pip) return;
-  dialog.dataset.pip = "fallback"; // the small CSS shape stays unless the 3D mascot really starts
+  dialog.dataset.pip = "fallback";
   try {
     const probe = document.createElement("canvas"), gl = probe.getContext("webgl2") || probe.getContext("webgl");
     if (!gl) return;
@@ -137,11 +172,36 @@ async function mountOriginalPip() {
     const stage = document.createElement("span");
     stage.className = "pip-stage";
     dialog.querySelector(".pip").before(stage);
-    pip3d = mountPip(stage, { state: screen === "setup" ? "tracking" : PIP_STATE[dialog.dataset.state] ?? "idle" });
+    pip3d = mountPip(stage, { state: "tracking" });
     dialog.dataset.pip = "original";
   } catch { pip3d = null; }
 }
+async function mountPip() {
+  if (dialog.dataset.pip) return;
+  if (new URLSearchParams(location.search).get("pip") === "3d") return mountOriginalPip();
+  dialog.dataset.pip = "fallback"; // a still pink tile stays unless the artwork really loads
+  try {
+    pipKit = await import("./pip/pip-sprite.js");
+    await Promise.all(Object.values(pipKit.SHEETS).map((url) => new Promise((resolve, reject) => { const image = new Image(); image.onload = resolve; image.onerror = reject; image.src = url; })));
+    const stage = document.createElement("span");
+    stage.className = "pip-stage";
+    dialog.querySelector(".pip").before(stage);
+    pip = pipKit.mountPip(stage, { state: "welcome" });
+    dialog.dataset.pip = "sprite";
+    dialog.dataset.pipCharacter = "cube";
+  } catch { pip = pipKit = null; }
+}
+// A second, smaller Pip for a particular spot (the introduction, the Ask Pip avatar). Removed with the screen.
+function extraPip(parent, cls, options = {}) {
+  const stage = element("span", "", parent, cls);
+  if (!pipKit) return null;
+  const actor = pipKit.mountPip(stage, options);
+  extras.push(actor);
+  return actor;
+}
 function clear() {
+  for (const actor of extras) actor.destroy();
+  extras = []; obPip = null;
   view.replaceChildren();
   errorBox.textContent = "";
 }
@@ -160,7 +220,7 @@ async function run(action) {
     await action();
   } catch (e) {
     errorBox.textContent = e.message || String(e);
-    state("idle", "Review the message and retry.");
+    state("idle", "Review the message and retry.", "error");
   } finally {
     busy = false;
     view.inert = false;
@@ -184,7 +244,8 @@ function reset() {
   reviewLog = [];
   opinion = draft = suggestion = recheck = null; modelProblem = "";
   images = []; visualReference = ""; checks = { meaning: null, visual: null }; scanToken++; pending = false;
-  reopened = null;
+  delete dialog.dataset.celebrated;
+  reopened = null; phase = ""; lastSettle = ""; pasted.reference = pasted.content = 0;
   online.clear(); readings.clear(); notes.clear(); decks.clear(); references.clear(); reviewed.clear(); rewrites.clear();
   originals.clear();
   for (const task of pdfCache.values()) void task.destroy();
@@ -202,59 +263,285 @@ function describe(d) {
   if (readings.has(d.id)) return "Image · read by " + (readings.get(d.id).fallbackFor ? "OpenAI (fallback)" : "Gemini");
   return (d.type === "pdf" ? "PDF · " + n + (n === 1 ? " page" : " pages") : (d.type === "html" ? "Web page · " : "Text · ") + n + (n === 1 ? " section" : " sections")) + (["ok", "partial"].includes(d.ingestion.status) ? "" : " · " + d.ingestion.status.replaceAll("_", " "));
 }
-function setup() {
-  screen = "setup";
-  clear();
-  state("idle", full() ? "Add what is approved, then what you want to check." : "Choose documents to compare.");
-  pip3d?.setState("tracking");
-  roles();
-  element("h3", "Start a review");
-  const zones = full() ? element("div", "", view, "studio-zones") : view;
-  const zone = (text, hint, role, cls) => {
-    const drop = element("label", text, zones, cls), input = element("input", "", drop);
-    if (hint) { element("span", "Drop files here, or click to browse", drop, "drop-cta"); element("small", hint, drop); }
-    input.type = "file";
-    input.multiple = true;
-    input.accept = TYPES + (has("gemini") ? IMAGE_TYPES : "");
-    input.onchange = () => run(() => receive([...input.files], role));
-    drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); pip3d?.setState("curious"); };
-    drop.ondragleave = () => { drop.classList.remove("over"); pip3d?.setState("tracking"); };
-    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); run(() => receive([...e.dataTransfer.files], role)); };
-  };
-  const kinds = "PDF, PowerPoint, HTML, plain text" + (has("gemini") ? ", PNG, JPEG, WebP" : "");
-  zone(full() ? "2 · Content to check" : "Drop PDF, PowerPoint, HTML or plain-text files here", full() ? "Drafts, decks, pages, posters. " + kinds + "." : "", "content", "drop");
-  if (full()) {
-    zone("1 · Approved references", "The fact sheet or policy that is correct, and an approved image. " + kinds + ".", "reference", "drop drop-ref");
-    if (documents.length || images.length) {
-      const shelf = element("div", "", view, "studio-shelf");
-      const column = (title, empty, entries) => {
-        const box = element("div", "", shelf);
-        element("h4", title, box);
-        if (!entries.length) element("p", empty, box, "studio-source");
-        for (const [name, detail] of entries) { const chip = element("p", name, box, "studio-chip"); element("small", detail, chip); }
-      };
-      column("Approved references", "None yet. Without one, nothing can be verified.", [...documents.filter((d) => references.has(d.id) || d.id === source).map((d) => [shown(d), describe(d)]), ...images.filter((i) => i.role === "reference").map((i) => [i.file.name, "Image · approved look"])]);
-      column("Content to check", "None yet.", [...documents.filter((d) => !references.has(d.id) && d.id !== source).map((d) => [shown(d), describe(d)]), ...images.filter((i) => i.role === "content").map((i) => [i.file.name, "Image"])]);
-      singleSourceNotice();
-      const row = actions();
-      button("Continue", onboard, row, true);
-      button("Start again", () => { reset(); setup(); }, row);
-    }
+const ICON_UPLOAD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19h14"/></svg>';
+const kinds = () => "PDF, PowerPoint, HTML, plain text" + (has("gemini") ? ", PNG, JPEG, WebP" : "");
+const hasContent = () => documents.some((d) => d.id !== source && !references.has(d.id) && !readings.has(d.id)) || images.some((i) => i.role === "content");
+// One drop zone. `after` is given when the zone sits inside the introduction, which redraws only its own lists.
+function dropZone(parent, role, text, hint, after) {
+  const drop = element("label", "", parent, role === "reference" ? "drop drop-ref" : "drop");
+  drop.insertAdjacentHTML("beforeend", ICON_UPLOAD);
+  element("span", text, drop);
+  element("span", "Drop files here, or click to browse", drop, "drop-cta");
+  if (hint) element("small", hint, drop);
+  const input = element("input", "", drop);
+  input.type = "file";
+  input.multiple = true;
+  input.accept = TYPES + (has("gemini") ? IMAGE_TYPES : "");
+  const take = (files) => run(async () => { try { await receive(files, role, !after); } finally { after?.(); } });
+  input.onchange = () => take([...input.files]);
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); pose("curious", drop); };
+  drop.ondragleave = () => { drop.classList.remove("over"); settlePose(); };
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); take([...e.dataTransfer.files]); };
+  return drop;
+}
+// Pasted text becomes a plain-text file and takes exactly the path an uploaded file takes.
+function pasteBox(parent, role, after) {
+  const box = element("details", "", parent, "paste");
+  element("summary", role === "reference" ? "Paste approved text" : "Paste text to check", box);
+  const body = element("div", "", box, "paste-body"), label = element("label", role === "reference" ? "Approved text" : "Text to check", body), area = element("textarea", "", label);
+  area.placeholder = role === "reference" ? "Paste the wording that is correct: a fact sheet, a policy, a brief." : "Paste the draft, post or page you want checked.";
+  area.onfocus = () => pose("curious", area);
+  area.onblur = settlePose;
+  button(role === "reference" ? "Add as approved reference" : "Add as content", async () => {
+    const text = area.value.trim();
+    if (!text) throw Error("Paste some text first.");
+    pasted[role]++;
+    const name = (role === "reference" ? "Pasted approved text" : "Pasted content") + (pasted[role] > 1 ? " " + pasted[role] : "") + ".txt";
+    try { await receive([new File([text + "\n"], name, { type: "text/plain" })], role, !after); } finally { after?.(); }
+  }, body);
+}
+function removeDoc(id) {
+  documents = documents.filter((d) => d.id !== id);
+  references.delete(id); originals.delete(id); decks.delete(id); readings.delete(id);
+  if (source === id) {
+    const next = documents.find((d) => references.has(d.id) && ["ok", "partial"].includes(d.ingestion.status));
+    source = next?.id ?? "";
+    facts = next ? engine.extractApprovedFacts(next, { asOf }) : [];
+    approvedChanged("the approved source");
   }
+  result = verification = undefined;
+}
+function removeImage(id) {
+  const image = images.find((i) => i.id === id);
+  if (image?.docId) removeDoc(image.docId);
+  images = images.filter((i) => i.id !== id);
+  if (visualReference === id) { visualReference = images.find((i) => i.role === "reference")?.id ?? ""; approvedChanged("the approved visual reference"); }
+  result = verification = undefined;
+}
+// What has been added on one side, with a real thumbnail where the file has one.
+function fileList(parent, role, after, removable = true) {
+  const list = element("ul", "", parent, "files");
+  list.setAttribute("aria-label", role === "reference" ? "Approved references added" : "Content added");
+  const row = (name, detail, tag, plain, thumb, remove) => {
+    const item = element("li", "", list, "file"), slot = element("span", "", item, "thumb"), text = element("span", "", item, "name");
+    thumb(slot);
+    element("b", name, text);
+    const line = element("small", "", text);
+    if (tag) element("span", tag, line, plain ? "tag plain" : "tag");
+    line.append(detail);
+    if (removable) { const b = button("Remove", () => { remove(); (after ?? setup)(); }, item); b.setAttribute("aria-label", "Remove " + name); }
+  };
+  for (const d of documents.filter((d) => !readings.has(d.id) && (role === "reference" ? references.has(d.id) || d.id === source : !references.has(d.id) && d.id !== source))) {
+    const isSource = d.id === source;
+    row(shown(d), describe(d), role !== "reference" ? "" : isSource ? "Authoritative" : "Checked as content", !isSource, (slot) => {
+      slot.textContent = decks.has(d.id) ? "PPTX" : d.type === "pdf" ? "PDF" : d.type === "html" ? "HTML" : "TXT";
+      if (d.type === "pdf" && originals.has(d.id) && ["ok", "partial", "ocr_required"].includes(d.ingestion.status)) pdfPage(d, 1, 0.3).then(({ sheet }) => { if (slot.isConnected) slot.replaceChildren(sheet); }).catch(() => {});
+    }, () => removeDoc(d.id));
+  }
+  for (const image of images.filter((i) => i.role === role)) {
+    row(image.file.name, "Image", role === "reference" ? (image.id === visualReference ? "Approved look" : "Not used") : "", image.id !== visualReference, (slot) => {
+      const picture = element("img", "", slot);
+      picture.alt = "";
+      picture.src = URL.createObjectURL(image.file);
+      picture.onload = () => URL.revokeObjectURL(picture.src);
+    }, () => removeImage(image.id));
+  }
+  return list;
+}
+function intakeColumn(parent, role, after) {
+  const col = element("section", "", parent, "intake-col");
+  col.dataset.role = role;
+  const head = element("div", "", col, "intake-head");
+  element("span", role === "reference" ? "1" : "2", head, "step").setAttribute("aria-hidden", "true");
+  element("h4", role === "reference" ? "Approved reference" : "Content to verify", head);
+  element("p", role === "reference" ? "What is correct. Pip checks everything against this." : "Drafts, decks, pages, posters and images to check.", head);
+  dropZone(col, role, role === "reference" ? "Add approved files" : "Add content files", kinds(), after);
+  pasteBox(col, role, after);
+  fileList(col, role, after);
+  return col;
+}
+// The single primary action. It goes straight to the real checks when there is something to check them against.
+async function runPreflight() {
+  if (!hasContent()) throw Error("Add the content you want checked first.");
+  const d = documents.find((x) => x.id === source);
+  const ready = d ? facts.length || has("openai") || canCompare() : canCompare();
+  if (!ready) {
+    onboard(true);
+    state("approval", d ? "This source states nothing the checks can use. Choose another approved source." : "Choose which document is the approved source, then run preflight.");
+    return;
+  }
+  await scan();
+}
+function examples() {
   element("h3", full() ? "Or open an example" : "Or open a demonstration");
   const demos = element("div", "", view, "studio-demos");
-  const poster = button("Event Poster Challenge", posters, demos);
-  element("small", "Four event posters and one approved brief. Two posters give the wrong time.", poster);
-  const audit = button("Enterprise Content Audit", sample, demos);
-  element("small", "Seven sales and support documents checked against an approved fact sheet, with a live price change.", audit);
+  const card = (title, action, text, picture) => {
+    const b = button("", action, demos), shot = element("span", "", b, "shot");
+    shot.setAttribute("aria-hidden", "true");
+    if (typeof picture === "string") shot.style.backgroundImage = "url(" + picture + ")";
+    else picture?.(shot);
+    b.append(title);
+    element("small", text, b);
+    return b;
+  };
+  // The first page of a real sample PDF, drawn from the file itself.
+  const firstPage = (pick) => async (shot) => {
+    try {
+      const raw = pick(await api());
+      const pdfjs = await import("./engine/preflight-pdf.js");
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL("./engine/pdf.worker.min.mjs", import.meta.url).href;
+      const task = pdfjs.getDocument({ data: new Uint8Array(await new Blob([raw.data]).arrayBuffer()), isEvalSupported: false });
+      const page = await (await task.promise).getPage(1), vp = page.getViewport({ scale: 0.6 }), sheet = document.createElement("canvas");
+      sheet.width = vp.width; sheet.height = vp.height;
+      await page.render({ canvas: sheet, viewport: vp }).promise;
+      if (shot.isConnected) { shot.style.backgroundImage = "url(" + sheet.toDataURL("image/jpeg", 0.8) + ")"; shot.style.backgroundPosition = "top"; }
+      void task.destroy();
+    } catch { /* the card simply has no picture */ }
+  };
   if (full()) {
-    const mixed = button("Partner Launch Pack", launchPack, demos);
-    element("small", "A policy and an approved banner as references; a slide deck and a new banner to check. Rules, meaning and visuals in one run.", mixed);
-    if (has("gemini")) {
-      const photo = button("Poster Photos", photos, demos);
-      element("small", "The four posters as pictures. Gemini reads them; the engine checks what it read against the brief.", photo);
-    }
+    card("Partner Launch Pack", launchPack, "A policy and an approved banner as references; a slide deck and a new banner to check. Rules, meaning and visuals in one run.", "samples/visual/new-version.png");
+    if (has("gemini")) card("Poster Photos", photos, "The four posters as pictures. Gemini reads them; the engine checks what it read against the brief.", "samples/poster-images/poster-b-street.png");
   }
+  card("Enterprise Content Audit", sample, "Seven sales and support documents checked against an approved fact sheet, with a live price change.", firstPage((e) => e.getDemoFiles().find((f) => /\.pdf$/i.test(f.name))));
+  card("Event Poster Challenge", posters, "Four event posters and one approved brief. Two posters give the wrong time.", firstPage((e) => e.getPosterFiles().find((f) => /\.pdf$/i.test(f.name))));
+}
+function setup() {
+  show("setup", "What are we checking today?");
+  clear();
+  state("idle", full() ? "Add your content and the approved information Pip should check it against." : "Choose documents to compare.");
+  roles();
+  if (!full()) {
+    // Without the local server there are no model checks: one zone, and the source is chosen on the next screen.
+    element("h3", "Start a review");
+    const drop = element("label", "Drop PDF, PowerPoint, HTML or plain-text files here", view, "drop"), input = element("input", "", drop);
+    input.type = "file";
+    input.multiple = true;
+    input.accept = TYPES;
+    input.onchange = () => run(() => receive([...input.files], "content"));
+    drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); pose("curious", drop); };
+    drop.ondragleave = () => { drop.classList.remove("over"); settlePose(); };
+    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); run(() => receive([...e.dataTransfer.files], "content")); };
+    examples();
+    return;
+  }
+  const intake = element("div", "", view, "intake");
+  intakeColumn(intake, "reference");
+  intakeColumn(intake, "content");
+  singleSourceNotice();
+  const any = documents.length || images.length, foot = element("div", "", view, "intake-foot");
+  const go = button("Run preflight", runPreflight, foot, true);
+  go.disabled = !hasContent();
+  if (!hasContent()) element("span", any ? "Add the content you want checked." : "Add an approved reference and the content to check.", foot, "hint");
+  else if (!source && !visualReference) element("span", "No approved reference yet. You will be asked to choose one.", foot, "hint");
+  if (any) {
+    button("Review approved source", () => onboard(true), foot);
+    button("Start again", () => { reset(); setup(); }, foot);
+  }
+  const naming = element("label", "Audit name (optional)", view, "intake-name"), name = element("input", "", naming);
+  name.value = workspaceName;
+  name.maxLength = 80;
+  name.placeholder = "For example: Spring launch pack";
+  name.oninput = () => { workspaceName = name.value; syncNav(); };
+  name.onfocus = () => pose("curious", name);
+  name.onblur = settlePose;
+  examples();
+}
+// The introduction: a welcome and four short steps, built on Preline UI's Stepper plugin. It writes to the
+// same workspace as the main screen, so nothing is uploaded twice. It can be left at any point.
+const ONBOARDED = "preflight.onboarded";
+const introSeen = () => { try { return localStorage.getItem(ONBOARDED) === "1"; } catch { return true; } };
+const introDone = () => { try { localStorage.setItem(ONBOARDED, "1"); } catch { /* private mode: it will simply show again */ } };
+function welcome() {
+  show("welcome", "");
+  clear();
+  state("idle", "Meet Pip, your content verification companion.");
+  const ob = element("div", "", view, "ob"), hero = element("div", "", ob, "ob-welcome");
+  const logo = element("img", "", hero, "logo");
+  logo.src = "brand/preflight-logo.webp"; logo.alt = "preflight."; logo.width = 204; logo.height = 40;
+  obPip = extraPip(hero, "ob-pip", { state: "welcome", size: "100%" });
+  element("h3", "", hero).innerHTML = "Create freely. <em>Publish confidently.</em>";
+  element("p", "Meet Pip, your content verification companion.", hero);
+  const row = element("div", "", hero, "ob-actions");
+  button("Get started", () => steps(ob), row, true);
+  button("Try an example", () => { introDone(); setup(); view.querySelector(".studio-demos")?.scrollIntoView({ block: "center" }); }, row);
+  button("Skip the introduction", () => { introDone(); setup(); }, hero).classList.add("btn-quiet");
+}
+async function steps(ob) {
+  const { default: HSStepper } = await import(new URL("../vendor/preline/stepper.mjs", import.meta.url).href);
+  for (const actor of extras) actor.destroy();
+  extras = []; obPip = null;
+  ob.replaceChildren();
+  const root = element("div", "", ob, "ob-stepper");
+  root.setAttribute("data-hs-stepper", "");
+  const nav = element("ul", "", root, "ob-nav"), names = ["Context", "Approved information", "Content", "Run"];
+  names.forEach((name, i) => {
+    const item = element("li", "", nav);
+    item.setAttribute("data-hs-stepper-nav-item", JSON.stringify({ index: i + 1, ...(i === 0 ? { isOptional: true } : {}) }));
+    element("span", String(i + 1), item, "dot");
+    element("span", name, item, "label");
+  });
+  const panels = element("div", "", root), panel = (i, title, text) => {
+    const box = element("div", "", panels, "ob-panel");
+    box.setAttribute("data-hs-stepper-content-item", JSON.stringify({ index: i }));
+    if (i > 1) box.style.display = "none";
+    const head = element("header", "", box), actor = extraPip(head, "ob-pip", { state: "idle", size: "100%", interactive: false }), words = element("div", "", head);
+    element("h4", title, words);
+    element("p", text, words);
+    return { box, actor, body: element("div", "", box) };
+  };
+  const one = panel(1, "Name this audit", "Optional. The name appears at the top of the workspace and in the exported report. No account is needed.");
+  const naming = element("label", "Audit name", one.body), name = element("input", "", naming);
+  name.value = workspaceName; name.maxLength = 80; name.placeholder = "For example: Spring launch pack";
+  name.oninput = () => { workspaceName = name.value; syncNav(); one.actor?.setState("curious", { target: name }); };
+  name.onblur = () => one.actor?.setState("idle");
+  const two = panel(2, "What is approved?", "The fact sheet, policy or brief that is correct, and an approved image if looks matter. One text source is authoritative per audit.");
+  const three = panel(3, "What should Pip check?", "Drafts, decks, web pages, posters and images. They are kept apart from the approved reference.");
+  const four = panel(4, "Ready to run", "This is what Pip will check, and against what.");
+  const fill = () => {
+    for (const [step, role] of [[two, "reference"], [three, "content"]]) {
+      step.body.replaceChildren();
+      step.body.style.cssText = "display:grid;gap:14px";
+      dropZone(step.body, role, role === "reference" ? "Add approved files" : "Add content files", kinds(), fill);
+      pasteBox(step.body, role, fill);
+      fileList(step.body, role, fill);
+      if (role === "reference") singleSourceNotice(step.body);
+    }
+    four.body.replaceChildren();
+    four.body.style.cssText = "display:grid;gap:14px";
+    const summary = element("div", "", four.body, "ob-summary");
+    for (const role of ["reference", "content"]) {
+      const side = element("div", "", summary);
+      element("h5", role === "reference" ? "Approved reference" : "Content to verify", side);
+      if (!fileList(side, role, fill, false).children.length) element("p", role === "reference" ? "None yet. Without one, nothing can be verified." : "None yet.", side, "studio-source");
+    }
+    if (documents.length || images.length) plan(four.body);
+    finish.disabled = !hasContent();
+  };
+  const last = element("div", "", panels);
+  last.setAttribute("data-hs-stepper-content-item", JSON.stringify({ isFinal: true }));
+  last.style.display = "none";
+  const row = element("div", "", root, "ob-actions");
+  const back = element("button", "Back", row); back.type = "button"; back.setAttribute("data-hs-stepper-back-btn", "");
+  const skip = element("button", "Skip", row); skip.type = "button"; skip.setAttribute("data-hs-stepper-skip-btn", ""); skip.style.display = "none";
+  element("span", "", row, "spacer");
+  const leave = button("Skip the introduction", () => { introDone(); setup(); }, row); leave.classList.add("btn-quiet");
+  const next = element("button", "Continue", row, "btn btn-primary"); next.type = "button"; next.setAttribute("data-hs-stepper-next-btn", "");
+  const finish = element("button", "Run preflight", row, "btn btn-primary"); finish.type = "button"; finish.setAttribute("data-hs-stepper-finish-btn", ""); finish.style.display = "none";
+  fill();
+  const stepper = new HSStepper(root);
+  const stepped = () => setTimeout(() => {
+    fill();
+    const at = stepper.currentIndex ?? 1, actor = [one, two, three, four][at - 1]?.actor;
+    state("idle", ["Give the audit a name, or skip this.", "Add what is approved.", "Add what you want checked.", hasContent() ? "Everything is here. Run preflight when you are ready." : "Add some content to check first."][at - 1] ?? "");
+    actor?.setState(at === 4 && hasContent() ? "positive" : "welcome", { force: true });
+    obPip = actor ?? null;
+  }, 0);
+  for (const control of [back, skip, next]) control.addEventListener("click", stepped);
+  nav.addEventListener("click", stepped);
+  finish.addEventListener("click", () => { introDone(); void run(runPreflight); });
+  state("idle", "Give the audit a name, or skip this.");
+  obPip = one.actor;
+  one.actor?.setState("welcome", { force: true });
 }
 // Read the text of a .pptx in the browser: a zip of XML, opened with fflate. Slide order comes from
 // the presentation itself. Pictures are counted, not read.
@@ -382,16 +669,17 @@ async function receive(files, role = "content", show = true) {
     if (!source && first) { source = first.id; facts = engine.extractApprovedFacts(first, { asOf }); factIndex = mode === "sample" ? 0 : "all"; }
     if (!visualReference) visualReference = images.find((i) => i.role === "reference")?.id ?? "";
   }
+  if (accepted.length) result = verification = undefined; // what was checked before no longer covers everything here
   if (show) {
     if (full() && screen === "setup") setup();
     else if (documents.length || images.length) onboard();
     else setup();
   }
   errorBox.textContent = failures.join("\n");
-  if (!show) { if (failures.length) throw Error(failures.join("\n")); return; }
-  if (!accepted.length) { if (documents.length) state("idle", "Review ingestion errors or choose another document."); }
-  else if (screen === "setup") state("idle", source || visualReference ? "Add more, or continue when everything is here." : "Now add the approved reference, or continue and choose one.");
-  else state("idle", "Documents received. Choose the authoritative source.");
+  if (!show) { if (failures.length) throw Error(failures.join("\n")); if (accepted.length) pose("ack"); return; }
+  if (!accepted.length) { if (documents.length) state("idle", "Review ingestion errors or choose another document.", failures.length ? "error" : undefined); }
+  else if (screen === "setup") state("idle", !hasContent() ? "Got it. Now add the content you want checked." : source || visualReference ? "Got it. Add more, or run preflight." : "Got it. Now add the approved reference.", "ack");
+  else state("idle", "Documents received. Choose the authoritative source.", "ack");
 }
 // Gemini reads each image to be checked, so the engine can check its text like any document.
 // A failed read never stops the review: the image is listed as unread and can be retried.
@@ -517,8 +805,8 @@ function preview(d, excerpt = "", page = 1, drawPage = true) {
 }
 const canCompare = () => has("gemini") && Boolean(visualReference) && images.some((i) => i.role === "content");
 // Say, before anything runs, which checks this content calls for and which it does not.
-function plan() {
-  const box = element("div", "", view, "studio-plan");
+function plan(parent = view) {
+  const box = element("div", "", parent, "studio-plan");
   element("h4", "What will run when you scan", box);
   const row = (name, text, on) => { const line = element("p", "", box); line.dataset.on = String(on); element("b", name, line); element("span", text, line); };
   const d = documents.find((d) => d.id === source), others = documents.filter((x) => x.id !== source).length, pictures = images.filter((i) => i.role === "content"), look = images.find((i) => i.id === visualReference);
@@ -528,9 +816,10 @@ function plan() {
   row("Visual comparison · Gemini", !pictures.length ? "Not needed: there are no images to check." : !look ? "Not run: choose an approved visual reference above." : has("gemini") ? pictures.length + (pictures.length === 1 ? " image" : " images") + " compared with " + look.file.name + ". Reports need a person's review." : "Off: " + (caps.gemini?.problem || "Gemini is not configured") + ".", canCompare());
   if (decks.size) row("Slide decks", "Slide text only, with slide numbers. Pictures, charts and layout inside a deck are not analysed.", false);
 }
-function onboard() {
-  screen = "onboard";
-  result = verification = undefined;
+function onboard(keep = false) {
+  show("onboard", "Approved sources");
+  if (keep !== true) result = verification = undefined;
+  syncNav();
   clear();
   state("idle", "Review the source and its approved facts before scanning.");
   roles();
@@ -586,7 +875,7 @@ function onboard() {
     }
   }
   if (full()) plan();
-  if (d ? facts.length || (full() && (has("openai") || canCompare())) : full() && canCompare()) button("Scan documents", scan, view, true);
+  if (d ? facts.length || (full() && (has("openai") || canCompare())) : full() && canCompare()) button(full() ? "Run preflight" : "Scan documents", scan, view, true);
   element("h3", "Document previews");
   const pdfs = documents.filter((d) => d.type === "pdf" && originals.has(d.id) && ["ok", "partial", "ocr_required"].includes(d.ingestion.status));
   if (pdfs.length) {
@@ -660,8 +949,13 @@ async function scan(before) {
   const issueCount = (list) => list.filter((f) => ["conflict", "outdated"].includes(f.status)).length;
   const had = result ? issueCount(result.findings) : null;
   verification = undefined;
+  // A first run gets its own screen; a re-run after a correction or a changed fact stays with the findings.
+  const staged = full() && !before && screen !== "results";
   result = undefined;
+  lastSettle = "";
+  if (staged) { phase = "reading"; analysis(); }
   if (full()) await readImages();
+  if (staged) { phase = "rules"; analysis(); }
   state("inspect", "Comparing approved claims…");
   // With no approved text reference there is nothing for the rules to do; images may still be compared.
   const data = !source ? { findings: [], documentStatuses: [] } : await (
@@ -684,8 +978,9 @@ async function scan(before) {
   checks = full() ? { meaning: { state: "running", since: Date.now(), text: "Starting the meaning review" }, visual: { state: "running", since: Date.now(), text: "Starting the visual comparison" } } : { meaning: null, visual: null };
   result = data;
   selected = null;
-  results();
-  if (fewer) celebrate();
+  if (staged) { phase = "ai"; analysis(); settle(openItems(data.findings)); }
+  else results();
+  if (fewer && dialog.dataset.state !== "verified") celebrate();
   if (full()) void autoChecks(token);
 }
 // The meaning review and the visual comparison start by themselves after the rules, and do not
@@ -705,8 +1000,59 @@ function changes() {
   }
   changedFresh = false;
 }
+// The run in progress, told through four milestones. Every status comes from what has really happened:
+// nothing here is timed, estimated or assumed.
+function milestones() {
+  const pictures = images.filter((i) => i.role === "content"), unread = pictures.filter((i) => i.readError), docs = documents.filter((d) => !readings.has(d.id)).length;
+  const count = (n, one, many) => n + " " + (n === 1 ? one : many), after = (name) => ["reading", "rules", "ai", "done"].indexOf(phase) > ["reading", "rules", "ai", "done"].indexOf(name);
+  const list = [];
+  list.push(["Reading your content", phase === "reading" ? "processing" : unread.length ? "failed" : "completed",
+    phase === "reading" ? dialog.querySelector("#guide").textContent : unread.length ? count(unread.length, "image", "images") + " could not be read, so the words in " + (unread.length === 1 ? "it" : "them") + " were not checked. You can retry from the findings." : count(docs, "document", "documents") + (images.length ? " and " + count(images.length, "image", "images") : "") + " read."]);
+  const issues = result ? result.findings.filter((f) => ["conflict", "outdated"].includes(f.status)).length : 0;
+  list.push(["Comparing approved facts", !after("reading") ? "pending" : phase === "rules" ? "processing" : !source || !facts.length ? "incomplete" : "completed",
+    !after("reading") ? "" : phase === "rules" ? "The fixed rules are running in this browser." : !source ? "Not run: there is no approved text reference." : !facts.length ? "Nothing to verify: the approved source states no price, date, time, limit, feature or response time." : count(facts.length, "approved fact", "approved facts") + " checked by fixed rules · " + count(issues, "finding", "findings") + "."]);
+  const both = [checks.meaning, checks.visual], running = both.filter((c) => c?.state === "running"), failed = both.filter((c) => c?.state === "failed");
+  const ran = both.filter((c) => c?.state === "done").length;
+  list.push(["Reviewing meaning and visuals", !after("rules") ? "pending" : running.length ? "processing" : failed.length ? "failed" : !ran ? "incomplete" : "completed",
+    !after("rules") ? "" : running.length ? running.map((c) => c.text).join(" · ") + "…" : failed.length ? "Did not finish: " + failed.map((c) => c.error).join(" · ") + " You can retry from the findings." : !ran ? "Not run: " + both.map((c) => c?.why).filter(Boolean).join("; ") + "." : [checks.meaning?.state === "done" ? "Meaning reviewed by OpenAI" : "", checks.visual?.state === "done" ? "images compared" + (images.some((i) => i.comparison?.fallbackFor) ? " by OpenAI, standing in for Gemini" : " by Gemini") : ""].filter(Boolean).join(" · ") + ". Each report needs a person's review."]);
+  list.push(["Preparing findings", phase === "done" ? "completed" : phase === "ai" && !running.length ? "processing" : "pending", phase === "done" ? "Opening the findings." : ""]);
+  return list;
+}
+function analysis() {
+  show("analysis", "Let's check your content.");
+  clear();
+  const wrap = element("div", "", view, "analysis"), list = element("ol", "", wrap, "milestones");
+  list.setAttribute("aria-label", "Progress");
+  const marks = { pending: "", processing: "", completed: "✓", incomplete: "!", failed: "×" }, words = { pending: "Pending", processing: "In progress", completed: "Completed", incomplete: "Incomplete", failed: "Failed" };
+  milestones().forEach(([name, step, detail], index) => {
+    const item = element("li", "", list);
+    item.dataset.step = step;
+    element("span", marks[step] || (step === "pending" ? String(index + 1) : ""), item, "ms-mark").setAttribute("aria-hidden", "true");
+    const text = element("div", "", item);
+    element("b", name, text);
+    if (detail) element("span", detail, text, "detail");
+    element("span", words[step], text, "status");
+  });
+  const side = element("div", "", wrap, "analysis-files");
+  element("h4", "Checked against", side);
+  fileList(side, "reference", null, false);
+  element("h4", "Being checked", side);
+  fileList(side, "content", null, false);
+  roles();
+  if (phase === "ai" || phase === "done") button("View findings now", results, view);
+}
 function redraw() {
-  if (screen !== "results" || !result) return;
+  if (!result) return;
+  if (screen === "analysis") {
+    const waiting = ["meaning", "visual"].some((name) => checks[name]?.state === "running"), token = scanToken;
+    if (waiting) { analysis(); settle(openItems(result.findings)); return; }
+    // Every check has reported. Show the finished list for a moment, then open the findings.
+    phase = "done";
+    analysis();
+    setTimeout(() => { if (screen === "analysis" && token === scanToken) results(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900);
+    return;
+  }
+  if (screen !== "results") return;
   const body = dialog.querySelector(".studio-body"), y = [body?.scrollTop ?? 0, dialog.scrollTop];
   results();
   if (body) body.scrollTop = y[0];
@@ -807,11 +1153,18 @@ function meaningKey(item) {
 }
 function settle(items) {
   const ai = items.meaning.length + items.visual.length, rules = items.rules.length;
-  if (items.running.length) return state(items.running.includes("meaning") ? "reviewing" : "reading", (rules ? rules + " rule " + (rules === 1 ? "finding" : "findings") + " so far. " : source ? "The rules found nothing. " : "") + checks[items.running[0]].text + "…");
-  if (rules) return state("conflict", rules + " findings need review." + (ai ? " " + ai + " AI " + (ai === 1 ? "finding also needs" : "findings also need") + " a person." : ""));
-  if (ai) return state("approval", (source ? "No rule findings. " : "") + ai + " AI " + (ai === 1 ? "finding needs" : "findings need") + " a person's review before publishing.");
-  if (items.gaps.length) return state("insufficient_evidence", "Nothing open, but " + (items.gaps.length === 1 ? "one check is" : items.gaps.length + " checks are") + " incomplete. This is not a pass.");
-  return state("verified", "No open items. Every check that applies has run.");
+  if (items.running.length) { lastSettle = ""; return state(items.running.includes("meaning") ? "reviewing" : "reading", (rules ? rules + " rule " + (rules === 1 ? "finding" : "findings") + " so far. " : source ? "The rules found nothing. " : "") + checks[items.running[0]].text + "…"); }
+  // A request that failed is never good news: Pip looks concerned, whatever else was found.
+  const failed = ["meaning", "visual"].some((name) => checks[name]?.state === "failed") || items.unread.length > 0;
+  const key = [rules, ai, items.gaps.length, failed].join("|"), fresh = key !== lastSettle;
+  lastSettle = key;
+  const react = (first, rest) => (fresh ? (failed ? "error" : first) : rest);
+  if (rules) return state("conflict", rules + " findings need review." + (ai ? " " + ai + " AI " + (ai === 1 ? "finding also needs" : "findings also need") + " a person." : ""), react(undefined, "concerned"));
+  if (ai) return state("approval", (source ? "No rule findings. " : "") + ai + " AI " + (ai === 1 ? "finding needs" : "findings need") + " a person's review before publishing.", react(undefined, "awaiting"));
+  if (items.gaps.length) return state("insufficient_evidence", "Nothing open, but " + (items.gaps.length === 1 ? "one check is" : items.gaps.length + " checks are") + " incomplete. This is not a pass." + (failed ? " Retry the check that did not finish." : ""), react(undefined, "idle"));
+  // The only place Pip celebrates: nothing open, nothing incomplete, nothing failed.
+  if (fresh) dialog.dataset.celebrated = String(Number(dialog.dataset.celebrated ?? 0) + 1);
+  return state("verified", "No open items. Every check that applies has run.", fresh ? undefined : "idle");
 }
 function readiness(items) {
   const verdict = verdictOf(items);
@@ -1101,26 +1454,31 @@ function footer(row = actions()) {
 }
 function report(findings) {
   const items = full() ? openItems(findings) : null;
-  return { facts, result, reviewLog, question, verification, ...(items ? {
+  return { ...(workspaceName.trim() ? { workspace: workspaceName.trim() } : {}), facts, result, reviewLog, question, verification, ...(items ? {
     readiness: { verdict: verdictOf(items)[1], readyToPublish: verdictOf(items)[0] === "ready", openItems: items.open, ruleFindings: items.rules.length, aiMeaningFindingsOpen: items.meaning.length, aiVisualFindingsOpen: items.visual.length, notChecked: items.gaps, fallbackAnswers: items.fallbacks, approvedInformationChanged: reopened },
     models: { roles: caps, geminiReadings: [...readings].map(([documentId, r]) => ({ documentId, model: r.model, ms: r.ms, claims: r.claims, dropped: r.dropped })), openaiMeaningReview: opinion && { model: opinion.model, statementsRead: opinion.candidates.length, findings: opinion.kept.map((item) => ({ ...item, reviewerDecision: reviewed.get(meaningKey(item)) ?? "open" })), discarded: opinion.discarded }, geminiVisualComparisons: images.filter((i) => i.comparison).map((i) => ({ image: i.file.name, reference: images.find((x) => x.id === i.comparedWith)?.file.name, model: i.comparison.model, differences: i.comparison.differences.map((d, index) => ({ ...d, reviewerDecision: reviewed.get("v|" + i.id + "|" + index) ?? "open" })) })), slideDecks: [...decks].map(([documentId, d]) => ({ documentId, slides: d.slides, picturesNotAnalysed: d.pictures })), openaiExplanations: [...notes].map(([findingId, n]) => ({ findingId, ...n })), openaiReply: draft },
   } : {}) };
 }
 function results() { drawResults(); changes(); }
 function drawResults() {
-  screen = "results";
+  show("results", "Findings");
   clear();
   const findings = result.findings,
     issues = findings.filter((f) =>
       ["conflict", "outdated"].includes(f.status),
     );
   if (full()) settle(openItems(findings));
-  else state(
-    issues.length ? "conflict" : "idle",
-    issues.length
-      ? issues.length + " findings need review."
-      : "Scan complete. Inspect the evidence or verify an answer.",
-  );
+  else {
+    const fresh = lastSettle !== "s|" + issues.length;
+    lastSettle = "s|" + issues.length;
+    state(
+      issues.length ? "conflict" : "idle",
+      issues.length
+        ? issues.length + " findings need review."
+        : "Scan complete. Inspect the evidence or verify an answer.",
+      fresh ? undefined : issues.length ? "concerned" : "idle",
+    );
+  }
   roles();
   if (full()) readiness(openItems(findings));
   if (!source) {
@@ -1297,10 +1655,17 @@ function drawResults() {
   }
   meaningSection();
   visualSection();
+  // Ask Pip: the same grounded answer check as before, with Pip as the avatar. Answers come only from approved facts.
+  const askHead = element("div", "", view, "ask-head");
+  askHead.id = "ask-pip";
+  extraPip(askHead, "ask-pip", { state: "idle", size: "100%", interactive: false });
+  const askWords = element("div", "", askHead);
+  element("p", "Ask Pip", askWords, "ask-title");
+  element("p", "Answers come only from approved facts, with the source shown. When the facts do not cover a question, Pip says so.", askWords, "studio-source");
   const label = element("label", "Verify an answer"),
     q = element("input", "", label);
-  q.onfocus = () => pip3d?.setState("curious");
-  q.onblur = () => pip3d?.setState(PIP_STATE[dialog.dataset.state] ?? "idle");
+  q.onfocus = () => pose("curious", q);
+  q.onblur = settlePose;
   q.placeholder = "Ask about an approved fact";
   q.value = question;
   q.oninput = () => {
@@ -1357,6 +1722,8 @@ function drawResults() {
     state(
       verification.status,
       "Answer verification · " + verification.status.replaceAll("_", " "),
+      // A verified answer is a small yes, not the celebration kept for a clean readiness verdict.
+      { verified: "positive" }[verification.status],
     );
     element("h3", verification.status.replaceAll("_", " "), answer);
     element("p", verification.answer || verification.reason, answer);
@@ -1443,19 +1810,39 @@ document.addEventListener(
     dialog.showModal();
     const want = link.dataset.workspace;
     const demo = want === "posters" ? posters : want === "sample" ? sample : null;
-    capabilities().then(() => {
-      void mountOriginalPip();
+    capabilities().then(async () => {
+      await mountPip();
       if (demo && (documents.length || images.length) && mode !== want) run(demo);
       else if (result) results();
-      else if (documents.length || images.length) (screen === "setup" ? setup : onboard)();
-      else {
-        setup();
-        if (demo) run(demo);
-      }
+      else if (documents.length || images.length) (screen === "onboard" ? onboard : setup)();
+      else if (demo) { setup(); run(demo); }
+      else if (full() && !introSeen()) welcome();
+      else setup();
     });
   },
   true,
 );
+// Navigation only moves between screens that exist; it never clears the audit in progress.
+const NAV = {
+  audit: () => setup(),
+  sources: () => onboard(true),
+  findings: () => results(),
+  ask: () => { results(); const head = view.querySelector("#ask-pip"); head?.scrollIntoView({ block: "start" }); view.querySelector("#ask-pip ~ label input")?.focus({ preventScroll: true }); },
+};
+const drawer = (open) => { if (open) dialog.dataset.nav = "open"; else delete dialog.dataset.nav; dialog.querySelector("#nav-toggle").setAttribute("aria-expanded", String(open)); };
+for (const item of dialog.querySelectorAll("[data-nav]")) item.onclick = () => { if (busy || item.disabled) return; drawer(false); NAV[item.dataset.nav](); };
+dialog.querySelector("#nav-toggle").onclick = () => drawer(dialog.dataset.nav !== "open");
+dialog.querySelector(".app-main").addEventListener("click", (e) => { if (dialog.dataset.nav === "open" && !e.target.closest("#nav-toggle")) drawer(false); });
+dialog.querySelector("#replay-intro").onclick = () => {
+  if (busy) return;
+  drawer(false);
+  if (full()) welcome();
+  else { setup(); state("idle", "The guided introduction needs the local app. Start it with npm start."); }
+};
+const collapse = dialog.querySelector("#side-collapse");
+const collapsed = (on) => { if (on) dialog.dataset.side = "collapsed"; else delete dialog.dataset.side; collapse.setAttribute("aria-expanded", String(!on)); collapse.setAttribute("aria-label", on ? "Expand sidebar" : "Collapse sidebar"); try { localStorage.setItem("preflight.sidebar", on ? "collapsed" : "open"); } catch { /* not remembered */ } };
+collapse.onclick = () => collapsed(dialog.dataset.side !== "collapsed");
+try { if (localStorage.getItem("preflight.sidebar") === "collapsed") collapsed(true); } catch { /* default: expanded */ }
 dialog.querySelector("#close-studio").onclick = () => dialog.close();
 dialog.addEventListener("pointermove", (e) => {
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches)

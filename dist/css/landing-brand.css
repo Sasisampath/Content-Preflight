@@ -1,0 +1,11 @@
+/* The landing page keeps its dark stage; its accents, headings and brand follow the approved preflight. identity. */
+:root{
+  --accent:#ED1761; --magenta:#ED1761; --violet:#ED1761; --cyan:#ED1761; --focus:#ED1761; --accent-2:#FCE4ED; --accent-deep:#B90F4A;
+  --spectrum:linear-gradient(115deg,#ED1761,#ED1761);
+  --serif:"Fraunces","Libre Caslon Display",Georgia,serif;
+}
+.brand-logo{display:inline-flex; align-items:center; padding:7px 12px; border-radius:10px; background:#FFFFFF}
+.brand-logo img{display:block; height:22px; width:auto}
+.footer .brand-logo img{height:26px}
+.display,.h2,.cta h2,.stage h3,.stack-card h3,.fill-text{font-family:var(--serif); font-weight:400; letter-spacing:-.02em}
+.display span{font-style:italic}

@@ -23,9 +23,15 @@ A model never changes an engine status. Its quotes are checked against the docum
 
 ## One workflow
 
-Add approved references, add content to check, scan. The app picks the checks the content calls for (fixed rules, meaning, visuals), says which will run before it starts, and ends with one publication-readiness verdict that counts rule findings and unsettled AI findings alike.
+Add an approved reference, add content to verify, press **Run preflight**. The app picks the checks the content calls for (fixed rules, meaning, visuals), says which will run, shows each one reporting, and ends with one publication-readiness verdict that counts rule findings and unsettled AI findings alike. A short introduction led by Pip is offered on the first visit and can be skipped.
 
-Supported files: PDF with a text layer, PowerPoint `.pptx` (slide text and slide numbers only), HTML, plain text; and, with the Gemini key, PNG, JPEG and WebP images.
+Supported files: PDF with a text layer, PowerPoint `.pptx` (slide text and slide numbers only), HTML, plain text, pasted text; and, with the Gemini key, PNG, JPEG and WebP images.
+
+## Brand and interface
+
+The visual brand is **preflight.** with the line "Create freely. Publish confidently." The approved logo and icon are in `dist/brand/`. Pip, the companion, is the `cube` character from Page Mascot shown from its original sprite sheets (`dist/brand/pip/`); every state can be tried at http://127.0.0.1:4177/pip-playground.html. The introduction uses Preline's Stepper plugin, and headings use Fraunces. All of it is hosted locally; licences are listed in `THIRD-PARTY-NOTICES.md`.
+
+The redesigned workspace appears when the app is run with `npm start`. The static build (no local server) keeps the earlier labels and has no introduction.
 
 ## Run it
 
@@ -46,7 +52,7 @@ npm test                              # 10 model assertions
 npm run test:server                   # 8 checks on model output (no network)
 npm test --prefix packages/preflight-engine   # 57 engine tests
 npm run test:browser                  # 22 browser tests, no keys needed
-npm run test:models                   # 14 browser tests against the real APIs; needs both keys
+npm run test:models                   # 20 browser tests against the real APIs; needs both keys
 ```
 
 ## Where things are

@@ -25,9 +25,13 @@ We make no claim that one model is better than the other. They were given differ
 
 ## One workflow
 
-There is one way in. On **Upload documents** the start screen has two zones: **1 · Approved references** and **2 · Content to check**. Add files to each, press **Continue**, then **Scan documents**. Before the scan, **What will run when you scan** lists which checks this content calls for. After it, **Publication readiness** gives one verdict and counts every open item: rule findings, AI meaning findings and AI visual findings. An AI finding stays open until a person presses **Accept as written**, **Accept this difference**, or applies a correction.
+Press **Upload documents** (or **Try preflight**). The first time, Pip offers a four-step introduction: **Context**, **Approved information**, **Content**, **Run**. Press **Skip the introduction** to go straight to the workspace; it is not shown again unless you press **Show the introduction** in the sidebar.
 
-The examples under **Or open an example** load files into this same workflow.
+The workspace asks **What are we checking today?** and has two boxes: **1 · Approved reference** and **2 · Content to verify**. Drop files or paste text into each, then press **Run preflight**. **Review approved source** shows which document is authoritative and what will run. While the checks run, **Let's check your content.** lists four milestones; each one reports only what has really happened (Pending, In progress, Completed, Incomplete, Failed). **Findings** then gives one verdict and counts every open item: rule findings, AI meaning findings and AI visual findings. It says **Ready to publish** only when nothing is open and every check that applies has run.
+
+The sidebar has four destinations, all real: **New audit**, **Approved sources**, **Findings**, **Ask Pip**. Moving between them keeps the audit.
+
+The examples under the intake load files into this same workflow.
 
 ## Start
 
@@ -41,22 +45,22 @@ Open http://127.0.0.1:4177 and press **Upload documents**. Keys are read from `.
 
 **1 · Partner Launch Pack: every check in one run (two minutes)**
 
-- **Do:** **Partner Launch Pack**. **Point at:** **What will run when you scan**. **Say:** "The policy has no prices or dates, so the fixed rules have nothing to verify, and the app says so."
-- **Do:** **Scan documents**. Pip leans in while the two requests are in flight; each check shows a timer.
+- **Do:** **Partner Launch Pack**. press **Review approved source**. **Point at:** **What will run when you scan**. **Say:** "The policy has no prices or dates, so the fixed rules have nothing to verify, and the app says so."
+- **Do:** **Run preflight**. The milestone screen shows each check as it reports; Pip looks down and across while the requests are in flight. Findings open by themselves when every check has reported.
 - **Point at:** the verdict, **Not ready to publish · 9 open items · 1 check incomplete** (the count can vary by one). **Say:** "The rules found nothing. It is still not ready, and it also tells me what it did not check: the picture inside the deck."
 - **Point at:** a finding labelled with its slide, for example **Slide 3**.
-- **Do:** **Suggest a correction**, then **Apply and re-verify**. **Point at:** "Re-verified…" and the open count dropping. Pip spins only if the finding really went away.
+- **Do:** **Suggest a correction**, then **Apply and re-verify**. **Point at:** "Re-verified…" and the open count dropping. Pip nods only if the finding really went away.
 - **Do:** scroll to **AI findings · visual comparison**, show the numbered regions, press **Accept this difference** on one.
 
 **2 · Poster Photos: a model reads, the rules decide (one minute)**
 
-- **Do:** **Choose another workspace**, **Poster Photos**, **Scan documents**.
-- **Point at:** "2 findings need review.", posters B and C. Pip recoils on the conflict.
+- **Do:** **Choose another workspace**, **Poster Photos**, **Run preflight**.
+- **Point at:** "2 findings need review.", posters B and C. Pip looks surprised on the conflict.
 - **Do:** open poster B, **Approve and re-scan**. One finding remains.
 
 **3 · Changing what is approved (one minute)**
 
-- **Do:** **Choose another workspace**, **Enterprise Content Audit**, **Scan documents**. Change **Growth monthly price** to 57, **Update price and re-scan**.
+- **Do:** **Choose another workspace**, **Enterprise Content Audit**, **Run preflight**. Change **Growth monthly price** to 57, **Update price and re-scan**.
 - **Point at:** **4 findings changed status**, and in the readiness panel **Re-verified: You changed an approved fact. Every check ran again.** **Say:** "Statements that were verified a moment ago are now outdated, in every document that repeats the price. Any decision a reviewer made before the change is withdrawn."
 - **Point at:** **Not checked**: the scanned addendum. **Say:** "It can never say ready while a document went unread."
 
@@ -89,7 +93,25 @@ Not supported: `.ppt`, `.docx`, `.xlsx`, Keynote, Google Slides links, scanned P
 
 ## Pip
 
-The mascot in the workspace is the original 3D Pip from the `preflight-mascot` project (source in `packages/pip-mascot/`). Each pose follows a real event: following the cursor on the start screen, perking up when a file is dragged over a zone, scanning while files are read or the rules run, leaning in with a magnifier while OpenAI reviews or evidence is open, recoiling on a rule conflict, waiting with a dashed ring when a person's decision is needed, spinning when a correction really removes a finding, and hopping when nothing is open. If WebGL is unavailable the small flat stand-in is shown instead.
+Pip is the `cube` character from Page Mascot (MIT licence), shown from its two original sprite sheets: nine head directions and nine expressions. It is flat sprite art, not 3D. Every pose follows a real event:
+
+| Event in the app | Pip |
+| --- | --- |
+| Workspace or introduction opens | delighted greeting, small hop |
+| Typing a name, pasted text or a question; dragging a file over a box | curious tilt toward it |
+| A file or pasted text is accepted | sparkle |
+| Gemini reading or comparing images | looks down and across the page |
+| Files being read, fixed rules running | looks left to right |
+| OpenAI reviewing, rewording or explaining | looks up, thinking |
+| A rule conflict appears | surprised, then a concerned lean |
+| Evidence or an explanation is opened | turns toward it |
+| A person's decision is needed | calm, waiting |
+| A correction removed a finding; an answer was verified | bashful nod |
+| No open items and every applicable check ran | celebration (wink, heart, hop) |
+| A check is incomplete or evidence is insufficient | dizzy, uncertain |
+| A request failed | surprised, then dizzy; the message says how to retry |
+
+Pip celebrates only on a clean verdict, once per verdict. All states can be tried at http://127.0.0.1:4177/pip-playground.html. Gaze follows the cursor on a mouse device only; with reduced motion Pip changes expression without moving. The earlier 3D Pip is kept for rollback: add `?pip=3d` to the address.
 
 ## Limits to state if asked
 

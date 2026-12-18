@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip playground | preflight.</title>
+<link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
+<link rel="stylesheet" href="css/fonts.css">
+<style>
+@font-face{font-family:"Fraunces";font-weight:100 900;font-display:swap;src:url("vendor/fonts/fraunces-latin-wght-normal.woff2") format("woff2")}
+body{margin:0;background:#F6F5F3;color:#101010;font:16px/1.5 "Geist",system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 20px 80px;display:grid;gap:28px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header img{height:30px}
+h1{margin:0;font:400 clamp(30px,4vw,46px)/1.1 "Fraunces",Georgia,serif;letter-spacing:-.02em}
+h2{margin:0 0 10px;font:400 24px/1.2 "Fraunces",Georgia,serif}
+p{margin:0;color:#6B6B6B;max-width:70ch}
+.stage{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:28px;border:1px solid #E4E2E0;border-radius:18px;background:#fff}
+#big{width:200px;height:200px}
+#big .pip-sprite{--pip-size:200px}
+.read{display:grid;gap:4px;font-size:15px}
+.read b{font:400 30px "Fraunces",Georgia,serif}
+.states{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+button.s{display:grid;gap:3px;min-height:44px;padding:12px 14px;border:1px solid #E4E2E0;border-radius:12px;background:#fff;color:#101010;font:500 15px "Geist",sans-serif;text-align:left;cursor:pointer}
+button.s small{font-weight:400;color:#6B6B6B;font-size:12.5px}
+button.s[aria-pressed=true]{border-color:#ED1761;background:#FCE4ED}
+button.s:focus-visible{outline:2px solid #ED1761;outline-offset:2px}
+.sizes{display:flex;gap:28px;align-items:end;flex-wrap:wrap;padding:24px;border:1px solid #E4E2E0;border-radius:18px;background:#fff}
+.sizes figure{margin:0;display:grid;gap:6px;justify-items:center;font-size:12.5px;color:#6B6B6B}
+.sheets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.sheets img{width:100%;height:auto;border:1px solid #E4E2E0;border-radius:14px;background:#fff}
+@media(max-width:640px){.stage{grid-template-columns:1fr;justify-items:center;text-align:center}.sheets{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header><img src="brand/preflight-logo.webp" alt="preflight."><span style="color:#6B6B6B">Pip playground</span></header>
+<h1>Every pose Pip can strike</h1>
+<p>Pip is the <code>cube</code> character from Page Mascot (MIT). The artwork is two unmodified 3×3 sprite sheets: nine head directions and nine expressions. It is flat sprite art, not 3D. Each state below uses only cells that exist on those sheets, plus CSS movement. Move the cursor to see the gaze follow it; click Pip for the original "boop".</p>
+<section class="stage"><div id="big"></div><div class="read"><span>Current state</span><b id="name">idle</b><span id="what"></span><span id="cells" style="font-family:'Geist Mono',monospace;font-size:13px;color:#6B6B6B"></span></div></section>
+<section><h2>States, and the application event that sets each</h2><div class="states" id="states"></div></section>
+<section><h2>The same character at the sizes the product uses</h2><div class="sizes" id="sizes"></div></section>
+<section><h2>The original sheets</h2><div class="sheets"><img src="brand/pip/cube-directions.webp" alt="Nine head directions of the cube character"><img src="brand/pip/cube-reactions.webp" alt="Nine expressions of the cube character"></div></section>
+</main>
+<script type="module">
+import { mountPip, STATES } from "./js/pip/pip-sprite.js";
+const EVENTS = {
+  idle: "Nothing in progress", welcome: "Application opened · introduction step shown", curious: "Typing a name, a question or pasted text · files dragged over a zone",
+  ack: "A file or pasted text was accepted", inspecting: "Gemini is reading or comparing images", scanning: "Files being read · the fixed rules running",
+  thinking: "OpenAI reviewing meaning, rewording, explaining or searching", surprised: "A rule finding (conflict or outdated) appears",
+  concerned: "Findings still open, on later redraws", evidence: "Evidence or an explanation is opened: Pip looks toward it", awaiting: "A person's decision is needed",
+  positive: "A correction removed a finding · an answer was verified", celebrate: "Readiness: no open items and every applicable check ran",
+  uncertain: "Insufficient evidence · a check is incomplete", error: "A request failed or timed out", sleepy: "Not used by the application",
+};
+const big = mountPip(document.querySelector("#big"), { state: "welcome" });
+const name = document.querySelector("#name"), what = document.querySelector("#what"), cells = document.querySelector("#cells"), list = document.querySelector("#states");
+const press = (key) => {
+  big.setState(key, { force: true });
+  name.textContent = key; what.textContent = EVENTS[key] ?? "";
+  for (const b of list.children) b.setAttribute("aria-pressed", String(b.dataset.state === key));
+};
+for (const key of Object.keys(STATES)) {
+  const b = document.createElement("button"); b.className = "s"; b.type = "button"; b.dataset.state = key; b.textContent = key;
+  const small = document.createElement("small"); small.textContent = EVENTS[key] ?? ""; b.append(small);
+  b.onclick = () => press(key); list.append(b);
+}
+press("welcome");
+setInterval(() => { cells.textContent = "sheet cell: " + (big.reaction ? "reactions/" + big.reaction : "directions/" + big.direction); }, 80);
+for (const [size, label] of [[176, "Welcome · 176"], [132, "Intake · 132"], [112, "Analysis · 112"], [76, "Guide · 76"], [56, "Ask Pip avatar · 56"]]) {
+  const f = document.createElement("figure"), slot = document.createElement("div"); slot.style.cssText = "width:" + size + "px;height:" + size + "px";
+  f.append(slot); const c = document.createElement("figcaption"); c.textContent = label; f.append(c); document.querySelector("#sizes").append(f);
+  mountPip(slot, { size, interactive: false });
+}
+window.pipPlayground = { press, states: Object.keys(STATES), actor: big };
+</script>
+</body>
+</html>

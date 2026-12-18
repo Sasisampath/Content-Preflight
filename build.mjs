@@ -23,3 +23,9 @@ await cp(modules+'fflate/LICENSE',vendor+'/fflate/LICENSE');
 await cp(modules+'@fontsource-variable/geist/files/geist-latin-wght-normal.woff2',vendor+'/fonts/geist-latin-wght-normal.woff2');
 await cp(modules+'@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2',vendor+'/fonts/geist-mono-latin-wght-normal.woff2');
 await cp(modules+'@fontsource-variable/geist/LICENSE',vendor+'/fonts/LICENSE');
+// Fraunces (SIL Open Font Licence) for headings, and Preline UI's Stepper plugin (MIT) for the onboarding.
+for(const style of ['normal','italic'])await cp(modules+'@fontsource-variable/fraunces/files/fraunces-latin-wght-'+style+'.woff2',vendor+'/fonts/fraunces-latin-wght-'+style+'.woff2');
+await cp(modules+'@fontsource-variable/fraunces/LICENSE',vendor+'/fonts/LICENSE-fraunces');
+await mkdir(vendor+'/preline',{recursive:true});
+await cp(modules+'preline/dist/stepper-non-auto.mjs',vendor+'/preline/stepper.mjs');
+await cp(modules+'preline/LICENSE',vendor+'/preline/LICENSE');

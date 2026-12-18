@@ -1,0 +1,18 @@
+# Third-party notices
+
+Everything below is hosted locally in this repository or copied by `node build.mjs`. Nothing is loaded from a CDN.
+
+| Component | What is used | Licence | Where |
+| --- | --- | --- | --- |
+| Page Mascot by Kamran Ahmed, https://github.com/nilbuild/page-mascot | The `cube` character's two sprite sheets, unmodified. The runtime in `dist/js/pip/pip-sprite.js` is a vanilla JavaScript port of the project's React component | MIT, Copyright (c) 2026 Kamran Ahmed | `dist/brand/pip/`, licence in `dist/brand/pip/LICENSE` |
+| Preline UI 5.1.0, https://github.com/htmlstreamofficial/preline | The Stepper plugin only (`stepper-non-auto.mjs`), driving the introduction. No Preline CSS and no Tailwind build are used; the sidebar follows Preline's application-sidebar layout pattern but its markup, styles and toggle are written for this project | MIT for the JavaScript plugins (the package is dual "MIT and Preline UI Fair Use License"; the Fair Use licence covers Preline's templates and examples, none of which are copied here) | `public-build/vendor/preline/`, licence copied to `vendor/preline/LICENSE` |
+| Fraunces variable font, via `@fontsource-variable/fraunces` | Headings | SIL Open Font License 1.1 | `public-build/vendor/fonts/`, licence in `vendor/fonts/LICENSE-fraunces` |
+| Lumen template by Vantle | The landing page structure and scene | MIT | `dist/`, licence in `dist/LICENSE` |
+| three.js | The landing page scene and the earlier 3D Pip kept for rollback | MIT | bundled in `dist/js/` |
+| Geist and Geist Mono | Body and code text | SIL Open Font License 1.1 | copied to `public-build/vendor/fonts/` by the build |
+| GSAP, Lenis, fflate | Landing page motion and scrolling; reading `.pptx` archives | GSAP standard licence; MIT; MIT | copied to `public-build/vendor/` by the build |
+| pdf.js | Reading PDF text and page previews in the browser | Apache 2.0 | copied to `public-build/vendor/` by the build |
+
+Not used: Driver.js and Tabler. Both were considered; neither was needed.
+
+The preflight. logo and icon in `dist/brand/` are the project's own approved artwork. `dist/brand/source/` holds the files as supplied; the others are resized or cropped copies made by `tools/make-brand-assets.cjs`, with the white background of the logo made transparent.
