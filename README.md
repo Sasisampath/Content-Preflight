@@ -1,19 +1,24 @@
 # Content Preflight
-An interactive, browser-only concept prototype for the Content, Reimagined! Trust challenge. It adapts the MIT-licensed Lumen landing page template by Vantle (https://github.com/MiddleSugar7000/lumen-saas-landing-page-template). Original CSS and procedural Three.js scene are retained and adapted; see LICENSE.
- 
-## Scope
-The sample workspace scans three fictional Partner Summit snippets for explicit HH:MM AM/PM values. It flags conflicts and ambiguous/missing evidence, previews changes, lets a reviewer approve or manually edit source snippets, and verifies consistency using a deterministic rule-based check. No live AI model, external crawler, PDF parser, authentication, persistence, or external publishing is implemented.
 
-## Run
-Serve dist/ using a static HTTP server. Lumen's original dependency versions are loaded from jsDelivr (Three.js, GSAP, ScrollTrigger, SplitText, Lenis). The core sample workspace works without those CDN scripts. Fonts fall back to system sans-serif.
+Open the fictional Tessera Relay workspace or upload PDF, HTML and text documents. Pick the authoritative document, review the extracted facts, and scan. Select an asset in the impact map to inspect the source text, review a correction and re-scan. The answer checker cites its evidence or explains why it cannot answer.
 
-## Test
-Run `node test-model.cjs` to execute the deterministic checking engine's assertions.
+The workspace processes documents locally in the browser. It compares prices, event dates and times, plan features, limits and support response times. Scanned pages require OCR outside this application. HTML and text downloads contain the corrected working copy. PDF downloads are patches with page references. The original PDF stays intact.
 
-## Product workspace
+## Build and test
 
-On the frontend/product-experience branch, use `npm ci && npm run build` and serve `public-build/`. The landing page opens a native modal for local uploads or the engine's sample workspace. PDF.js and its worker, fonts and character maps are served locally.
+Use Node 24 or later. Run these commands from the repository root.
 
-The build resolves the browser entry point of packages/preflight-engine. The workspace consumes ingest, scan, applyFix, verifyAnswer and getDemoWorkspace. For an integration build use `REQUIRE_ENGINE=1 npm run build`. The frontend-only build can exercise onboarding and recovery while the engine is being developed.
+```sh
+npm ci
+npm ci --prefix packages/preflight-engine
+npm run build --prefix packages/preflight-engine
+npm run build
+npm test
+npm test --prefix packages/preflight-engine
+npx playwright install chromium
+npm run test:browser
+```
 
-Run `npm test` for the original sample model. After building, run `npx playwright install chromium && npm run test:browser` for desktop and mobile checks. The unfamiliar-document test requires the engine package and checks a real correction, a sourced answer and a report download.
+Serve `public-build/` over HTTP. The frontend copies the three co-located engine modules from the engine distribution. The browser loads PDF.js on demand for ingestion and rendering. The landing page retains the MIT-licensed Lumen template by Vantle and its original time-checking example.
+
+To repeat the browser suite against a running deployment, set `PREFLIGHT_URL` to its URL. The original clock-time upload test runs alongside the PDF, HTML and pricing scenarios. Engine support details and the public contract are in [the integration guide](packages/preflight-engine/docs/INTEGRATION.md).

@@ -213,3 +213,10 @@
 #studio-view h3 {
   font-size: 22px;
 }
+#studio label{min-width:0;grid-template-columns:minmax(0,1fr)}
+#studio select{width:100%;min-width:0;text-overflow:ellipsis}
+#studio .impact-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+#studio .impact-branches button{overflow-wrap:anywhere;background:#161a24;align-content:center}
+#studio .impact-branches button[aria-pressed=true]{outline:2px solid #aa96f4}
+#studio [data-changed-finding]{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+@media(max-width:600px){.studio-bar{flex-wrap:nowrap;padding:13px 16px}.studio-bar h2{font-size:20px}.studio-bar button{flex-shrink:0}.studio-body{padding:16px}.guide{flex-wrap:nowrap}.pip{flex:none}}

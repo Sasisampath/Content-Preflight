@@ -1,7 +1,7 @@
 const dialog = document.querySelector("#studio"),
   view = dialog.querySelector("#studio-view"),
   errorBox = dialog.querySelector("#studio-error");
-let engine,
+let asOf, changed = [], engine,
   documents = [],
   facts = [],
   source = "",
@@ -60,12 +60,13 @@ async function run(action) {
 }
 async function api() {
   if (!engine) {
-    const imported = await import("preflight-engine");
+    const imported = await import("./engine/preflight-engine.js");
     engine = imported.default ?? imported;
   }
   return engine;
 }
 function reset() {
+  asOf = undefined; changed = []; factIndex = 0; selected = null;
   documents = [];
   facts = [];
   source = "";
@@ -73,7 +74,7 @@ function reset() {
   result = verification = undefined;
   reviewLog = [];
   originals.clear();
-  for (const doc of pdfCache.values()) doc.destroy();
+  for (const task of pdfCache.values()) void task.destroy();
   pdfCache.clear();
 }
 function actions() {
@@ -113,7 +114,13 @@ async function sample() {
   documents = data.documents;
   facts = data.approvedFacts;
   question = data.suggestedQuestion || "";
-  source = facts[0]?.documentId ?? facts[0]?.sourceDocumentId ?? "";
+  source = data.authoritativeDocumentId;
+  asOf = data.asOf;
+  for(const raw of engine.getDemoFiles()){
+    const doc=documents.find(d=>d.name===raw.name);
+    originals.set(doc.id,new File([raw.data],raw.name,{type:raw.type}));
+  }
+  factIndex=Math.max(0,facts.findIndex(isGrowth));
   onboard();
 }
 async function receive(files) {
@@ -124,8 +131,6 @@ async function receive(files) {
     failures = [];
   for (const file of files) {
     try {
-      if (!/\.(pdf|html?|txt)$/i.test(file.name))
-        throw Error("Unsupported file type");
       const docs = await engine.ingest([file]);
       if (!docs.length) throw Error("No document extracted");
       for (const d of docs) {
@@ -152,7 +157,7 @@ function preview(d, excerpt = "", page = 1) {
   const host = element("div", "", view, "studio-preview");
   host.tabIndex = 0;
   host.setAttribute("aria-label", "Document preview");
-  const text = content(d);
+  const text = excerpt ? (d.pages[page-1]?.text ?? "") : content(d);
   const i = excerpt ? text.indexOf(excerpt) : -1;
   if (i >= 0) {
     host.append(text.slice(0, i));
@@ -162,7 +167,7 @@ function preview(d, excerpt = "", page = 1) {
   } else host.textContent = text || "No text preview available.";
   const file = originals.get(d.id);
   if (!file) return;
-  if (!file.name.toLowerCase().endsWith(".pdf")) {
+  if (d.type !== "pdf") {
     const original = element("details");
     element("summary", "Original uploaded file", original);
     original.ontoggle = async () => {
@@ -174,21 +179,17 @@ function preview(d, excerpt = "", page = 1) {
     return;
   }
   (async () => {
-    const url = "/vendor/build/pdf.mjs",
+    const url = "./engine/preflight-pdf.js",
       pdfjs = await import(url);
-    pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/build/pdf.worker.mjs";
-    let pdf = pdfCache.get(d.id);
-    if (!pdf) {
-      pdf = await pdfjs.getDocument({
-        data: new Uint8Array(await file.arrayBuffer()),
-        cMapUrl: "/vendor/cmaps/",
-        cMapPacked: true,
-        standardFontDataUrl: "/vendor/standard_fonts/",
-        wasmUrl: "/vendor/wasm/",
-        isEvalSupported: false,
-      }).promise;
-      pdfCache.set(d.id, pdf);
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL("./engine/pdf.worker.min.mjs",import.meta.url).href;
+    const bytes = await file.arrayBuffer();
+    if (!host.isConnected) return;
+    let task = pdfCache.get(d.id);
+    if (!task) {
+      task = pdfjs.getDocument({data:new Uint8Array(bytes),isEvalSupported:false});
+      pdfCache.set(d.id, task);
     }
+    const pdf=await task.promise;
     if (!host.isConnected) return;
     const pageNo = Math.min(pdf.numPages, Math.max(1, Number(page) || 1));
     const p = await pdf.getPage(pageNo),
@@ -216,45 +217,39 @@ function onboard() {
     const n = pages(d).length;
     const opt = element(
       "option",
-      d.name + (n ? " · " + n + " page" + (n === 1 ? "" : "s") : ""),
+      d.name + (n ? " · " + n + (d.type === "pdf" ? " page" : " section") + (n === 1 ? "" : "s") : ""),
       select,
     );
-    opt.value = d.id;
+    opt.value = d.id; opt.disabled = !["ok","partial"].includes(d.ingestion.status);
   }
   select.value = source;
   select.onchange = () => {
     source = select.value;
-    facts = [];
-    onboard();
+    facts = source ? engine.extractApprovedFacts(documents.find(d=>d.id===source),{asOf}) : [];
+    factIndex=0;changed=[];onboard();
   };
   const d = documents.find((d) => d.id === source);
   if (d) {
-    preview(d);
-    element("h3", "Approved facts");
-    if (!facts.length)
-      element("p", "Select an exact passage from the extracted source.");
-    const choices = content(d)
-      .split(/(?<=[.!?])\s+|\n+/)
-      .map((t) => t.trim())
-      .filter(Boolean);
-    for (const fact of facts) element("blockquote", value(fact));
-    const label = element("label", "Source passage"),
-      pick = element("select", "", label);
-    for (const text of choices) element("option", text, pick);
-    button("Approve passage", async () => {
-      const text = pick.value;
-      if (!text || facts.some((f) => value(f) === text)) return;
-      // The source ID and exact excerpt identify manually approved evidence. Never assign finding IDs here.
-      facts.push({ documentId: d.id, excerpt: text, text });
-      onboard();
-    });
+    const details=element("details");
+    element("summary","Review "+facts.length+" extracted facts",details);
+    for(const fact of facts){
+      element("p",factLabel(fact),details);
+      element("blockquote",fact.evidence?.excerpt || "Reviewer-approved change awaiting source correction",details);
+    }
+    if(!facts.length)element("p","No supported price, date, feature, limit or response-time facts were extracted. Choose another source.");
+    if(facts.length===1 && facts[0].evidence){
+      const excerpt=element("blockquote",facts[0].evidence.excerpt);
+      button("Approve passage",()=>{excerpt.setAttribute("aria-label","Approved source passage");state("approval","Source passage approved. Run the scan.")});
+    }
     if (facts.length) button("Scan documents", scan, view, true);
   }
   element("h3", "Document previews");
   button("Add documents", setup);
   for (const doc of documents) {
     const detail = element("details");
-    element("summary", doc.name, detail);
+    element("summary", doc.name+" · "+doc.ingestion.status.replaceAll("_"," "), detail);
+    element("p",doc.ingestion.message,detail);
+    for(const w of doc.warnings)element("p",[w.page?"Page "+w.page:"",w.message].filter(Boolean).join(" · "),detail);
     element(
       "pre",
       content(doc) || "No extracted text",
@@ -267,26 +262,30 @@ function onboard() {
     setup();
   });
 }
-async function scan() {
+function isGrowth(f){return f.category==="pricing" && f.scope.plan==="Growth" && f.scope.currency==="USD" && f.scope.billingPeriod==="monthly" && !f.effectiveUntil}
+async function scan(before) {
   state("inspect", "Comparing approved claims…");
   verification = undefined;
   result = undefined;
   const data = await (
     await api()
-  ).scan({ documents, approvedFacts: facts }, (event) =>
+  ).scan({ documents, approvedFacts: facts, asOf }, (event) =>
     state(
       "inspect",
       typeof event === "string"
         ? event
-        : event.message || event.stage || "Processing evidence…",
+        : event.phase+" · "+event.completed+" / "+event.total+(event.documentName?" · "+event.documentName:""),
     ),
   );
   if (!Array.isArray(data?.findings))
     throw Error("The engine returned an incomplete scan.");
+  changed=before ? data.findings.filter(f=>before.get(f.id)!==f.status) : [];
   result = data;
   selected = null;
   results();
 }
+const severity=["conflict","outdated","insufficient_evidence","verified","historical"];
+function factLabel(fact){return [fact.scope.plan || fact.subject,fact.attribute,engine.describeFact(fact)].join(" · ")}
 let factIndex = 0;
 function results() {
   clear();
@@ -305,17 +304,39 @@ function results() {
   if (facts.length > 1) {
     const label = element("label", "Inspect approved fact");
     const choice = element("select", "", label);
-    facts.forEach((fact, index) => {element("option", value(fact), choice).value = index;});
+    facts.forEach((fact, index) => {element("option", factLabel(fact), choice).value = index;});
     choice.value = String(Math.min(factIndex, facts.length - 1));
     activeFact = facts[Number(choice.value)];
     choice.onchange = () => {factIndex = Number(choice.value);selected = null;results();};
   }
-  if (activeFact) element("div", value(activeFact), view, "impact-root");
-  const associated = facts.length <= 1 ? findings : findings.filter(f =>
-    (activeFact.id && f.factId === activeFact.id) || f.approvedExcerpt === value(activeFact));
+  if (activeFact) element("div", factLabel(activeFact), view, "impact-root");
+  const growth=facts.find(isGrowth);
+  if(growth){
+    const label=element("label","Growth monthly price (USD)"),price=element("input","",label);
+    price.type="number";price.min="0";price.step="0.01";price.required=true;price.value=growth.value;
+    if(!engine.evidenceSupports(growth))element("p","Reviewer-approved change awaiting source correction");
+    button("Update price and re-scan",async()=>{
+      if(!price.reportValidity())return;
+      const before=new Map(findings.map(f=>[f.id,f.status]));
+      const original=engine.extractApprovedFacts(documents.find(d=>d.id===source),{asOf}).find(f=>f.id===growth.id);
+      factIndex=facts.indexOf(growth);
+      facts[factIndex]=engine.createFact({...growth,value:price.valueAsNumber,evidence:original?.value===price.valueAsNumber ? original.evidence : null});
+      await scan(before);
+      const impact=view.querySelector(".impact-branches");
+      const updates=element("section","",view);
+      impact.after(updates);
+      element("h4",changed.length+" findings changed status",updates);
+      for(const finding of changed){
+        const row=element("p",documents.find(d=>d.id===finding.documentId).name+" · "+finding.location+" · "+before.get(finding.id)+" → "+finding.status,updates);
+        row.dataset.changedFinding=finding.id;
+        if(!matchMedia("(prefers-reduced-motion: reduce)").matches)row.animate([{backgroundColor:"#7954e844"},{backgroundColor:"transparent"}],500);
+      }
+    });
+  }
+  const associated = findings.filter(f=>f.factId===activeFact?.id || !f.factId);
   const branches = element("div", "", view, "impact-branches");
   for (const d of documents) {
-    const list = associated.filter((f) => f.documentId === d.id),
+    const list = associated.filter((f) => f.documentId === d.id).sort((a,b)=>severity.indexOf(a.status)-severity.indexOf(b.status)),
       statuses = result.documentStatuses;
     const entry = Array.isArray(statuses)
       ? statuses.find((s) => s.documentId === d.id)
@@ -340,7 +361,7 @@ function results() {
     const d = documents.find((d) => d.id === selected);
     element("h3", d.name);
     state("evidence", "Inspect the source and approved excerpts.");
-    const list = associated.filter((f) => f.documentId === selected);
+    const list = associated.filter((f) => f.documentId === selected).sort((a,b)=>severity.indexOf(a.status)-severity.indexOf(b.status));
     if (!list.length) {
       element("p", "No finding supplied for this document.");
       preview(d);
@@ -349,7 +370,7 @@ function results() {
       element(
         "small",
         f.status.replaceAll("_", " ") +
-          (f.page != null ? " · Page " + f.page : ""),
+          (" · " + f.location),
       );
       preview(d, f.excerpt, f.page);
       element("small", "Source evidence");
@@ -378,6 +399,10 @@ function results() {
               replacementText: edit.value,
             });
             documents = docs;
+            if(f.documentId===source){
+              const extracted=engine.extractApprovedFacts(documents.find(d=>d.id===source),{asOf});
+              facts=facts.map(fact=>extracted.find(e=>e.id===fact.id && e.value===fact.value) ?? fact);
+            }
             reviewLog.push({
               finding: f,
               replacement: edit.value,
@@ -421,8 +446,18 @@ function results() {
       verification = await engine.verifyAnswer({
         question,
         documents,
-        approvedFacts: facts,
+        approvedFacts: facts, asOf,
       });
+      // Resolve an unambiguous event-time paraphrase only when the original
+      // question abstains. The engine still decides the answer and citations.
+      const eventQuestion=/^when does (?:the )?(.+?) (begin|start|end)\??$/i.exec(question.trim());
+      if(verification.status==="insufficient_evidence" && eventQuestion){
+        const subject=eventQuestion[1].toLowerCase(),kind=eventQuestion[2].toLowerCase()==="end"?"end":"start";
+        const matches=facts.filter(f=>f.subject.toLowerCase()===subject);
+        if(matches.some(f=>f.key==="time:"+kind) && !matches.some(f=>f.category==="date")){
+          verification=await engine.verifyAnswer({question:"What time does "+eventQuestion[1]+" "+kind+"?",documents,approvedFacts:facts,asOf});
+        }
+      }
       results();
     },
     view,
@@ -442,8 +477,8 @@ function results() {
       element(
         "blockquote",
         [
-          doc?.name,
-          c.page != null ? "Page " + c.page : "",
+          c.role, doc?.name, c.workingCopy ? "Corrected working copy" : "",
+          doc?.type==="pdf" ? "Page "+c.page : doc?.pages[c.page-1]?.label || "Section "+c.page,
           value(c.excerpt ?? c),
         ]
           .filter(Boolean)
@@ -474,37 +509,12 @@ function results() {
   )) {
     button(
       (/pdf/i.test(d.type + " " + d.name) ? "Download PDF review patch · " : "Download revision · ") + d.name,
-      async () => {
-        if (/pdf/i.test(d.type + " " + d.name)) {
-          download(
-            d.name + ".review-patch.json",
-            JSON.stringify(
-              reviewLog.filter(
-                (r) =>
-                  r.finding.documentId === d.id && r.decision === "approved",
-              ),
-              null,
-              2,
-            ),
-            "application/json",
-          );
-          return;
-        }
-        const html = /html/i.test(d.type + " " + d.name);
-        const text = content(d);
-        download(
-          d.name + (html ? ".revision.html" : ".revision.txt"),
-          html
-            ? '<!doctype html><meta charset="utf-8"><pre>' +
-                text.replaceAll("&", "&amp;").replaceAll("<", "&lt;") +
-                "</pre>"
-            : text,
-          html ? "text/html" : "text/plain",
-        );
-      },
+      () => save(engine.exportDocument(d)),
       row,
     );
   }
+  for(const doc of documents.filter(d=>d.revision>0))button("Download correction list · "+doc.name,()=>save(engine.exportCorrections(doc)),row);
+  button("Reset workspace",()=>{reset();setup()},row);
   button(
     "Review approved source",
     () => {
@@ -514,6 +524,7 @@ function results() {
     row,
   );
 }
+function save(file){download(file.filename,file.content,file.mimeType)}
 function download(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type })),
     a = document.createElement("a");

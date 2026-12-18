@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node test-model.cjs",
     "build": "node build.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:ui": "playwright test"
   },
   "repository": {
     "type": "git",
