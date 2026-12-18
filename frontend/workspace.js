@@ -828,7 +828,7 @@ function readiness(items) {
   };
   row("Fixed rules", !source ? { state: "off", why: "there is no approved text reference" } : !facts.length ? { state: "off", why: "the approved source states no price, date, time, limit, feature or response time" } : { state: "done" }, items.rules.length, result.findings.filter((f) => f.status === "verified").length + " statements verified against " + facts.length + " approved facts.", "finding");
   row("Meaning · OpenAI", checks.meaning, items.meaning.length, opinion ? "Read " + opinion.candidates.length + " statements; nothing open." : "", "AI finding");
-  row("Visual · Gemini", checks.visual, items.visual.length, "Compared " + images.filter((i) => i.comparison).length + (images.filter((i) => i.comparison).length === 1 ? " image" : " images") + "; nothing open.", "AI finding");
+  row(images.some((i) => i.comparison?.fallbackFor) ? "Visual · OpenAI (fallback)" : "Visual · Gemini", checks.visual, items.visual.length, "Compared " + images.filter((i) => i.comparison).length + (images.filter((i) => i.comparison).length === 1 ? " image" : " images") + "; nothing open.", "AI finding");
   for (const gap of items.gaps) line("gap", "Not checked", gap.charAt(0).toUpperCase() + gap.slice(1) + ".");
   if (items.unread.length) button("Retry reading " + (items.unread.length === 1 ? "the image" : "the images"), scan, box);
   if (items.fallbacks) line("note", "Fallback used", "Gemini did not answer " + (items.fallbacks === 1 ? "one request" : items.fallbacks + " requests") + "; OpenAI did that work instead and each result is labelled.");

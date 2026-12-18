@@ -251,6 +251,8 @@ test("Gemini outage: OpenAI stands in, every result says so, and nothing is repo
   expect(await look.locator("article").count()).toBeGreaterThanOrEqual(2);
   for (const label of await look.locator("article > small").allInnerTexts()) expect(label).toContain("requires human review");
   await expect(studio.locator('.studio-ready p[data-check="note"]').filter({ hasText: "Fallback used" })).toContainText("OpenAI did that work instead");
+  await expect(studio.locator(".studio-ready p", { hasText: "Visual · OpenAI (fallback)" })).toBeVisible(); // not credited to Gemini
+  await expect(studio.locator(".studio-ready p", { hasText: "Visual · Gemini" })).toHaveCount(0);
   await expect(studio.locator(".studio-ready h4")).toContainText("Not ready to publish");
   await studio.locator(".studio-ready").scrollIntoViewIfNeeded();
   await shot(page, info, "18-gemini-outage-labelled-fallback");
