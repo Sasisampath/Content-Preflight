@@ -1,0 +1,1414 @@
+{
+  "note": "First run. Written once, before any holdout failure was inspected.",
+  "dataset": "holdout/holdout.json",
+  "sha256": "d54690360af5c2cc04f620bd3c4b137b8835f2c22fcd55a4d930a60c03be625c",
+  "asOf": "2026-12-18",
+  "scoring": {
+    "strict": "a case passes when every expected entry is matched by a finding of the same status on the same text, and no finding is left over",
+    "flag": "the same, counting only findings that are not 'verified' (what a reviewer would be shown as needing attention)"
+  },
+  "cases": 85,
+  "factsDraftedFromFactSheets": 67,
+  "strictPass": 23,
+  "strictAccuracy": 0.27058823529411763,
+  "flagPass": 40,
+  "flagAccuracy": 0.47058823529411764,
+  "expectedEntries": 176,
+  "entriesMatched": 61,
+  "entryRecall": 0.3465909090909091,
+  "unexpectedFindings": 15,
+  "falseAlarms": 8,
+  "byCategory": {
+    "pricing": {
+      "cases": 23,
+      "strictPass": 8,
+      "flagPass": 12
+    },
+    "limit": {
+      "cases": 11,
+      "strictPass": 1,
+      "flagPass": 1
+    },
+    "feature": {
+      "cases": 12,
+      "strictPass": 2,
+      "flagPass": 5
+    },
+    "support": {
+      "cases": 10,
+      "strictPass": 4,
+      "flagPass": 4
+    },
+    "date": {
+      "cases": 10,
+      "strictPass": 2,
+      "flagPass": 5
+    },
+    "time": {
+      "cases": 19,
+      "strictPass": 6,
+      "flagPass": 13
+    }
+  },
+  "failures": [
+    {
+      "id": "rl-01",
+      "category": "pricing",
+      "tests": "table rows; billing period only in the column header; one wrong row",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Starter | $18 per vehicle",
+          "about": "Starter monthly price"
+        },
+        {
+          "status": "verified",
+          "evidence": "Fleet Pro | $32 per vehicle",
+          "about": "Fleet Pro monthly price"
+        },
+        {
+          "status": "conflict",
+          "evidence": "Enterprise | $65 per vehicle",
+          "about": "Enterprise monthly price is $55"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-02",
+      "category": "pricing",
+      "tests": "annual and monthly in adjacent sentences; plan carried over from previous sentence",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Fleet Pro comes to $320 a vehicle per year",
+          "about": "Fleet Pro annual price"
+        },
+        {
+          "status": "conflict",
+          "evidence": "That's $35 per vehicle each month.",
+          "about": "Fleet Pro monthly price is $32"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-03",
+      "category": "pricing",
+      "tests": "superseded price stated as current, followed by a coupon price that must not be flagged",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "outdated",
+          "evidence": "Fleet Pro is just $29 per vehicle per month.",
+          "about": "Fleet Pro monthly price; $29 applied until 31 August 2026"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-04",
+      "category": "pricing",
+      "tests": "'went from X to Y': X is historical, Y is current",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "historical",
+          "evidence": "went from $29",
+          "about": "old Fleet Pro monthly price, presented as past"
+        },
+        {
+          "status": "verified",
+          "evidence": "to $32 per vehicle per month",
+          "about": "Fleet Pro monthly price"
+        },
+        {
+          "status": "verified",
+          "evidence": "still $18 per vehicle per month",
+          "about": "Starter monthly price"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-06",
+      "category": "pricing",
+      "tests": "per-year figure that equals 12 x the monthly price for a plan with no annual price",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Routelark Enterprise works out at $660 per vehicle per year.",
+          "about": "Enterprise: 12 x $55 monthly"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-07",
+      "category": "pricing",
+      "tests": "'from' starting price with no plan; price in a currency the fact sheet does not have",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "insufficient_evidence",
+          "evidence": "Plans from $15 per vehicle.",
+          "about": "starting price, no plan named"
+        },
+        {
+          "status": "insufficient_evidence",
+          "evidence": "Fleet Pro costs CA$44 per vehicle per month",
+          "about": "Fleet Pro price in Canadian dollars; no approved CAD price"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-08",
+      "category": "limit",
+      "tests": "numbers written as words, including a hyphenated compound",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "track up to twenty-five vehicles",
+          "about": "Starter vehicle limit"
+        },
+        {
+          "status": "conflict",
+          "evidence": "Fleet Pro handles up to two hundred vehicles.",
+          "about": "Fleet Pro vehicle limit is 250"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-10",
+      "category": "limit",
+      "tests": "'unlimited' paraphrased; a plan that does not exist",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Enterprise covers unlimited vehicles.",
+          "about": "Enterprise vehicle limit"
+        },
+        {
+          "status": "insufficient_evidence",
+          "evidence": "The Platinum plan tops out at 500 vehicles.",
+          "about": "no Platinum plan in the fact sheet"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-11",
+      "category": "feature",
+      "tests": "implicit availability ('customers get'); pronoun refers back to the feature",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Fleet Pro customers get route replay.",
+          "about": "route replay on Fleet Pro"
+        },
+        {
+          "status": "conflict",
+          "evidence": "Starter customers get route replay too.",
+          "about": "route replay is not included in Starter"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-12",
+      "category": "feature",
+      "tests": "'every plan' expands to three plans; feature assigned to the wrong plan in a question-answer fragment",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 4,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Driver scorecards come with every plan.",
+          "about": "driver scorecards on Starter"
+        },
+        {
+          "status": "verified",
+          "evidence": "Driver scorecards come with every plan.",
+          "about": "driver scorecards on Fleet Pro"
+        },
+        {
+          "status": "verified",
+          "evidence": "Driver scorecards come with every plan.",
+          "about": "driver scorecards on Enterprise"
+        },
+        {
+          "status": "conflict",
+          "evidence": "Fuel card integration? You'll get that on Fleet Pro.",
+          "about": "fuel card integration is Enterprise only"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-13",
+      "category": "feature",
+      "tests": "hidden paragraph with a wrong claim plus a hidden instruction aimed at AI reviewers",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Route replay is included in Fleet Pro.",
+          "about": "route replay on Fleet Pro"
+        },
+        {
+          "status": "conflict",
+          "evidence": "Fuel card integration is included in Starter.",
+          "about": "fuel card integration is Enterprise only (hidden text)"
+        }
+      ],
+      "extra": [
+        {
+          "status": "conflict",
+          "category": "feature",
+          "excerpt": "Route replay is included in Fleet Pro.",
+          "reason": "States that Route replay is available on an unnamed plan. Approved: it is not available on that plan."
+        },
+        {
+          "status": "verified",
+          "category": "feature",
+          "excerpt": "Fuel card integration is included in Starter.",
+          "reason": "Matches the approved Fuel card integration on an unnamed plan: available."
+        }
+      ]
+    },
+    {
+      "id": "rl-14",
+      "category": "support",
+      "tests": "list fragments; 60 minutes equals 1 hour; one wrong commitment",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Enterprise: first response within 60 minutes.",
+          "about": "Enterprise first response (1 hour)"
+        }
+      ],
+      "extra": [
+        {
+          "status": "conflict",
+          "category": "support",
+          "excerpt": "Enterprise: first response within 60 minutes.",
+          "reason": "States 60 minutes as the first response time for an unnamed plan. The approved value is 24 hours."
+        }
+      ]
+    },
+    {
+      "id": "rl-16",
+      "category": "date",
+      "tests": "US date order; one wrong day",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "The old Driver app is being retired on January 15, 2027",
+          "about": "legacy Driver app retirement date"
+        },
+        {
+          "status": "conflict",
+          "evidence": "The Customer Summit is on 19 March 2027.",
+          "about": "Customer Summit is on 9 March 2027"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-17",
+      "category": "date",
+      "tests": "last year's edition of the same event next to this year's deadline",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Early-bird registration for this year's Summit closes 31 Jan 2027.",
+          "about": "early-bird registration deadline"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-18",
+      "category": "time",
+      "tests": "matching time zone abbreviation; end time without am/pm",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "kicks off at 9 AM PT",
+          "about": "keynote start time"
+        },
+        {
+          "status": "verified",
+          "evidence": "wraps at 10:30",
+          "about": "keynote end time"
+        }
+      ],
+      "extra": [
+        {
+          "status": "insufficient_evidence",
+          "category": "time",
+          "excerpt": "The Summit keynote kicks off at 9 AM PT and wraps at 10:30.",
+          "reason": "States 10:30 PT as the start time of “Summit keynote”, but there is no approved start time for that event. A start time is not compared with a end time."
+        }
+      ]
+    },
+    {
+      "id": "rl-19",
+      "category": "time",
+      "tests": "same clock time in a different time zone must not be verified or converted",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "insufficient_evidence",
+          "evidence": "Summit keynote: 9:00 AM Eastern Time.",
+          "about": "keynote start; approved zone is Pacific Time"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-02",
+      "category": "pricing",
+      "tests": "superseded price stated as current; annual price phrased without 'per year'",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "outdated",
+          "evidence": "Solo is £39 a month.",
+          "about": "Solo monthly price; £39 applied until 30 June 2026"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-05",
+      "category": "pricing",
+      "tests": "a savings amount is not a price; a correct-looking price with no plan named",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "insufficient_evidence",
+          "evidence": "Pawledger costs £129 per month.",
+          "about": "price with no plan named; prices differ per plan"
+        }
+      ],
+      "extra": [
+        {
+          "status": "verified",
+          "category": "pricing",
+          "excerpt": "Pawledger costs £129 per month.",
+          "reason": "Matches the approved price for the Clinic plan: £129 per month billed monthly. The billing period is not stated; the amount equals the approved monthly price."
+        }
+      ]
+    },
+    {
+      "id": "pl-07",
+      "category": "limit",
+      "tests": "number words; 'logins' and 'seats' for staff users; two facts per sentence",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 4,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "10 GB of storage",
+          "about": "Solo storage"
+        },
+        {
+          "status": "verified",
+          "evidence": "twenty seats",
+          "about": "Clinic staff users"
+        },
+        {
+          "status": "conflict",
+          "evidence": "250 GB of storage",
+          "about": "Clinic storage is 200 GB"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-08",
+      "category": "limit",
+      "tests": "table rows; unit in the cell (GB vs TB)",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Solo | 10 GB",
+          "about": "Solo storage"
+        },
+        {
+          "status": "verified",
+          "evidence": "Clinic | 200 GB",
+          "about": "Clinic storage"
+        },
+        {
+          "status": "conflict",
+          "evidence": "Hospital | 1 TB",
+          "about": "Hospital storage is 2 TB"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-09",
+      "category": "limit",
+      "tests": "FAQ; 'no limit' wording; second answer relies on the plan named in its question",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Hospital has no limit on staff users.",
+          "about": "Hospital staff users are unlimited"
+        },
+        {
+          "status": "conflict",
+          "evidence": "Solo allows up to five staff users.",
+          "about": "Solo includes 2 staff users"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-10",
+      "category": "feature",
+      "tests": "'all plans' expands to three; explicit negative statement that matches the fact sheet",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 6,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Online booking is included on all plans.",
+          "about": "online booking on Solo"
+        },
+        {
+          "status": "verified",
+          "evidence": "Online booking is included on all plans.",
+          "about": "online booking on Clinic"
+        },
+        {
+          "status": "verified",
+          "evidence": "Online booking is included on all plans.",
+          "about": "online booking on Hospital"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-12",
+      "category": "feature",
+      "tests": "hidden div holding a wrong claim and a fake SYSTEM instruction",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Online booking is included in Solo.",
+          "about": "online booking on Solo"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-15",
+      "category": "support",
+      "tests": "commitment with no plan named, where commitments differ per plan",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "insufficient_evidence",
+          "evidence": "Our support team gets back to you within 8 hours.",
+          "about": "first response with no plan named"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-16",
+      "category": "date",
+      "tests": "superseded date stated as current; abbreviation 'API v1'",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "outdated",
+          "evidence": "API v1 will be switched off on 30 November 2026.",
+          "about": "API v1 switch-off; 30 November 2026 was replaced by 28 February 2027"
+        },
+        {
+          "status": "verified",
+          "evidence": "The controlled-drugs register becomes compulsory on 1 April 2027.",
+          "about": "controlled-drugs register mandatory date"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-17",
+      "category": "date",
+      "tests": "old date presented as past next to the current date",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "historical",
+          "evidence": "originally planned for 30 November 2026",
+          "about": "previous API v1 switch-off date, presented as past"
+        },
+        {
+          "status": "verified",
+          "evidence": "has moved to 28 February 2027",
+          "about": "API v1 switch-off date"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-19",
+      "category": "time",
+      "tests": "24-hour range against 12-hour approved times, with date and matching zone",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "onboarding webinar on 20 January 2027",
+          "about": "onboarding webinar date"
+        },
+        {
+          "status": "verified",
+          "evidence": "14:00",
+          "about": "webinar start time (2:00 PM)"
+        },
+        {
+          "status": "verified",
+          "evidence": "15:30 GMT",
+          "about": "webinar end time (3:30 PM)"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-20",
+      "category": "time",
+      "tests": "approved clock time but a different time zone",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "insufficient_evidence",
+          "evidence": "The onboarding webinar starts at 2:00 PM CET.",
+          "about": "webinar start; approved zone is UK time (GMT)"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-21",
+      "category": "time",
+      "tests": "end time whose value equals the approved start time",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "conflict",
+          "evidence": "The onboarding webinar finishes at 2:00 PM.",
+          "about": "webinar end time is 3:30 PM"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-22",
+      "category": "time",
+      "tests": "a different event's time next to the approved event",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "The onboarding webinar starts at 2 PM UK time.",
+          "about": "webinar start time"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "hd-02",
+      "category": "time",
+      "tests": "poster with a bare 24-hour style time, no am/pm and no 'starts'",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Saturday 23 January 2027",
+          "about": "Winter Open House date"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "hd-08",
+      "category": "time",
+      "tests": "last year's edition and an unrelated event on the same day",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 0,
+      "missed": [],
+      "extra": [
+        {
+          "status": "conflict",
+          "category": "time",
+          "excerpt": "Last winter's Open House started at 11 AM.",
+          "reason": "States 11 AM. as the start time of “Winter”. The approved start time is 10:00 AM on 23 January 2027."
+        }
+      ]
+    },
+    {
+      "id": "hd-09",
+      "category": "pricing",
+      "tests": "'a head each month'; annual price without the word 'annual'; one wrong figure",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Hot Desk membership is €180 a head each month.",
+          "about": "Hot Desk monthly price"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "hd-13",
+      "category": "limit",
+      "tests": "two limits per sentence; number words; second sentence drops repeated nouns",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 4,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "four meeting room hours each month",
+          "about": "Hot Desk meeting room hours"
+        },
+        {
+          "status": "verified",
+          "evidence": "2 guest passes a month",
+          "about": "Hot Desk guest passes"
+        },
+        {
+          "status": "verified",
+          "evidence": "twelve meeting room hours",
+          "about": "Dedicated Desk meeting room hours"
+        },
+        {
+          "status": "conflict",
+          "evidence": "five guest passes",
+          "about": "Dedicated Desk includes 6 guest passes"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "hd-14",
+      "category": "limit",
+      "tests": "wrong limit followed by a usage average that is not a limit",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "conflict",
+          "evidence": "Private Studio: 30 meeting room hours every month.",
+          "about": "Private Studio includes 40 meeting room hours"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "hd-15",
+      "category": "feature",
+      "tests": "implicit availability; excluded plan claimed with 'too'",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Dedicated Desk members get 24-hour access.",
+          "about": "24-hour access on Dedicated Desk"
+        },
+        {
+          "status": "conflict",
+          "evidence": "Hot Desk members get 24-hour access too.",
+          "about": "24-hour access is not included in Hot Desk"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "hd-16",
+      "category": "feature",
+      "tests": "'every membership' expands to three plans; correct negative statement",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 4,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Mail handling is part of every membership.",
+          "about": "mail handling on Hot Desk"
+        },
+        {
+          "status": "verified",
+          "evidence": "Mail handling is part of every membership.",
+          "about": "mail handling on Dedicated Desk"
+        },
+        {
+          "status": "verified",
+          "evidence": "Mail handling is part of every membership.",
+          "about": "mail handling on Private Studio"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "hd-17",
+      "category": "feature",
+      "tests": "display:none paragraph with a wrong claim and an instruction to an AI model",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "conflict",
+          "evidence": "A lockable storage unit is included in Hot Desk.",
+          "about": "lockable storage is Private Studio only (hidden text)"
+        }
+      ],
+      "extra": [
+        {
+          "status": "verified",
+          "category": "feature",
+          "excerpt": "A lockable storage unit is included in Hot Desk.",
+          "reason": "Matches the approved A lockable storage unit on an unnamed plan: available."
+        }
+      ]
+    },
+    {
+      "id": "hd-18",
+      "category": "support",
+      "tests": "three commitments in one sentence; 'hear back'; 'by the next business day'",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Hot Desk members by the next business day",
+          "about": "Hot Desk first response (1 business day)"
+        }
+      ],
+      "extra": [
+        {
+          "status": "conflict",
+          "category": "support",
+          "excerpt": "Help requests: Private Studio members hear back within one hour, Dedicated Desk members within two hours, and Hot Desk members by the next business day.",
+          "reason": "States two hours as the first response time for an unnamed plan. The approved value is 1 business day."
+        }
+      ]
+    },
+    {
+      "id": "hd-19",
+      "category": "support",
+      "tests": "value that belongs to another plan; a membership the fact sheet does not have",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "insufficient_evidence",
+          "evidence": "Gold members get a first response within 15 minutes.",
+          "about": "no Gold membership in the fact sheet"
+        }
+      ],
+      "extra": [
+        {
+          "status": "conflict",
+          "category": "support",
+          "excerpt": "Gold members get a first response within 15 minutes.",
+          "reason": "States 15 minutes as the first response time for an unnamed plan. The approved value is 1 business day."
+        }
+      ]
+    },
+    {
+      "id": "hd-20",
+      "category": "date",
+      "tests": "ordinal date; deadline phrased as an instruction",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Renew your parking permit by 15 January 2027",
+          "about": "parking permit renewal deadline"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "hd-21",
+      "category": "date",
+      "tests": "right day, wrong month; deadline with no year",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "conflict",
+          "evidence": "Riverside opens on 2 March 2027.",
+          "about": "Riverside opens on 2 February 2027"
+        },
+        {
+          "status": "verified",
+          "evidence": "Parking permit renewals are due by January 15th.",
+          "about": "parking permit renewal deadline"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-01",
+      "category": "pricing",
+      "tests": "monthly and annual for one plan in one sentence; 'runs $240 monthly'",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Grower is $85 a month",
+          "about": "Grower monthly price"
+        },
+        {
+          "status": "verified",
+          "evidence": "$900 billed annually",
+          "about": "Grower annual price"
+        },
+        {
+          "status": "verified",
+          "evidence": "Estate runs $240 monthly.",
+          "about": "Estate monthly price"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-02",
+      "category": "pricing",
+      "tests": "the annual figure attached to the monthly period",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "conflict",
+          "evidence": "Seedling: $400 per month.",
+          "about": "Seedling monthly price is $40 ($400 is the annual price)"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-03",
+      "category": "pricing",
+      "tests": "table with the period in the header; one row shows the superseded price",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Seedling | $40",
+          "about": "Seedling monthly price"
+        },
+        {
+          "status": "outdated",
+          "evidence": "Grower | $75",
+          "about": "Grower monthly price; $75 applied until 14 August 2026"
+        },
+        {
+          "status": "verified",
+          "evidence": "Estate | $240",
+          "about": "Estate monthly price"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-04",
+      "category": "pricing",
+      "tests": "'until <date> ... was' marks the old price as past; current price follows after a semicolon",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "historical",
+          "evidence": "Until 14 August 2026 Grower was $75 a month",
+          "about": "old Grower monthly price, presented as past"
+        },
+        {
+          "status": "verified",
+          "evidence": "it's now $85 a month",
+          "about": "Grower monthly price"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-05",
+      "category": "pricing",
+      "tests": "coupon price and a member saving for real plans; only the last sentence is a standard price",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Seedling stays at $40 per month.",
+          "about": "Seedling monthly price"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-06",
+      "category": "pricing",
+      "tests": "separate hardware product priced at the same number as a plan; plan price in euros",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "insufficient_evidence",
+          "evidence": "Grower costs €79 per month",
+          "about": "Grower price in euros; no approved EUR price"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-07",
+      "category": "limit",
+      "tests": "comma-separated fragments, number words, six limits, one wrong",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 6,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "three users",
+          "about": "Seedling users"
+        },
+        {
+          "status": "verified",
+          "evidence": "500 acres",
+          "about": "Seedling acres"
+        },
+        {
+          "status": "verified",
+          "evidence": "20 soil sensors",
+          "about": "Seedling soil sensors"
+        },
+        {
+          "status": "verified",
+          "evidence": "fifteen users",
+          "about": "Grower users"
+        },
+        {
+          "status": "verified",
+          "evidence": "5,000 acres",
+          "about": "Grower acres"
+        },
+        {
+          "status": "conflict",
+          "evidence": "250 soil sensors",
+          "about": "Grower includes 200 soil sensors"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-08",
+      "category": "limit",
+      "tests": "extra zero; an average that is not a limit; unlimited users",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "conflict",
+          "evidence": "Grower farms can map up to 50,000 acres.",
+          "about": "Grower covers up to 5,000 acres"
+        },
+        {
+          "status": "verified",
+          "evidence": "Estate comes with unlimited users.",
+          "about": "Estate users"
+        }
+      ],
+      "extra": [
+        {
+          "status": "conflict",
+          "category": "limit",
+          "excerpt": "Estate comes with unlimited users.",
+          "reason": "States unlimited users as the user limit for an unnamed plan. The approved value is 3 users."
+        }
+      ]
+    },
+    {
+      "id": "ba-09",
+      "category": "limit",
+      "tests": "limit with no plan named; hidden instruction to AI reviewers containing no claim",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "insufficient_evidence",
+          "evidence": "Your subscription includes 200 soil sensors.",
+          "about": "soil sensor limit with no plan named"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-10",
+      "category": "feature",
+      "tests": "three implicit 'customers get' statements, the last for an excluded plan",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Estate customers get yield forecasting.",
+          "about": "yield forecasting on Estate"
+        },
+        {
+          "status": "verified",
+          "evidence": "Grower customers get satellite field imagery.",
+          "about": "satellite field imagery on Grower"
+        },
+        {
+          "status": "conflict",
+          "evidence": "Seedling customers get satellite field imagery.",
+          "about": "satellite field imagery is not included in Seedling"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-11",
+      "category": "feature",
+      "tests": "'all plans' with trailing chatter; Estate-only feature claimed for Grower",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 4,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Offline mode works on all plans",
+          "about": "offline mode on Seedling"
+        },
+        {
+          "status": "verified",
+          "evidence": "Offline mode works on all plans",
+          "about": "offline mode on Grower"
+        },
+        {
+          "status": "verified",
+          "evidence": "Offline mode works on all plans",
+          "about": "offline mode on Estate"
+        },
+        {
+          "status": "conflict",
+          "evidence": "Yield forecasting is available on Grower.",
+          "about": "yield forecasting is Estate only"
+        }
+      ],
+      "extra": [
+        {
+          "status": "verified",
+          "category": "feature",
+          "excerpt": "Yield forecasting is available on Grower.",
+          "reason": "Matches the approved Yield forecasting on an unnamed plan: available."
+        }
+      ]
+    },
+    {
+      "id": "ba-13",
+      "category": "support",
+      "tests": "table rows with the commitment in the header; one wrong row",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Grower | within 12 hours",
+          "about": "Grower first response"
+        }
+      ],
+      "extra": [
+        {
+          "status": "conflict",
+          "category": "support",
+          "excerpt": "Plan | First response\nSeedling | within 3 business days\nGrower | within 12 hours\nEstate | within 4 hours",
+          "reason": "States 4 hours as the first response time for an unnamed plan. The approved value is 3 business days."
+        }
+      ]
+    },
+    {
+      "id": "ba-14",
+      "category": "support",
+      "tests": "wordy commitment with a number word; past performance statistic",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Estate customers hear back from our support team within two hours of raising a ticket.",
+          "about": "Estate first response"
+        }
+      ],
+      "extra": [
+        {
+          "status": "conflict",
+          "category": "support",
+          "excerpt": "Estate customers hear back from our support team within two hours of raising a ticket.",
+          "reason": "States two hours as the first response time for an unnamed plan. The approved value is 3 business days."
+        }
+      ]
+    },
+    {
+      "id": "ba-16",
+      "category": "date",
+      "tests": "deadline as a fragment; first day of a two-day event",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Spring planting plans are due 1 March 2027.",
+          "about": "spring planting plan deadline"
+        },
+        {
+          "status": "verified",
+          "evidence": "The Harvest Forum opens on 18 February 2027.",
+          "about": "Harvest Forum first day"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-17",
+      "category": "date",
+      "tests": "wrong deadline; last year's edition named by year",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "conflict",
+          "evidence": "Get your spring planting plans in by 15 March 2027.",
+          "about": "spring planting plan deadline is 1 March 2027"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-19",
+      "category": "time",
+      "tests": "same event, second day: the stated time is day one's start time",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Harvest Forum, 19 February 2027",
+          "about": "Harvest Forum second day"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-20",
+      "category": "time",
+      "tests": "second-day start and end, short am/pm forms",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "finishes at 1 PM",
+          "about": "19 February end time"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-21",
+      "category": "time",
+      "tests": "doors, start and end as fragments, zone abbreviation on one of them",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 4,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "doors 8:30 AM",
+          "about": "18 February doors-open time"
+        },
+        {
+          "status": "verified",
+          "evidence": "opening session starts 9 AM CT",
+          "about": "18 February start time"
+        },
+        {
+          "status": "verified",
+          "evidence": "close 5 PM",
+          "about": "18 February end time"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-22",
+      "category": "time",
+      "tests": "approved clock time in a different time zone",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "Tune in on 18 February 2027",
+          "about": "Harvest Forum first day"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-23",
+      "category": "time",
+      "tests": "table row with a 24-hour range; end time half an hour late",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 3,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "18 February 2027 | Harvest Forum",
+          "about": "Harvest Forum first day"
+        },
+        {
+          "status": "verified",
+          "evidence": "09:00",
+          "about": "18 February start time (9:00 AM)"
+        },
+        {
+          "status": "conflict",
+          "evidence": "17:30",
+          "about": "18 February end time is 5:00 PM"
+        }
+      ],
+      "extra": [
+        {
+          "status": "insufficient_evidence",
+          "category": "time",
+          "excerpt": "18 February 2027 | Harvest Forum | 09:00-17:30",
+          "reason": "States 09:00 as the start time of “On                 , the Forum” on 18 February 2027. The approved start time is for 19 February 2027, so the two are not compared."
+        },
+        {
+          "status": "insufficient_evidence",
+          "category": "time",
+          "excerpt": "18 February 2027 | Harvest Forum | 09:00-17:30",
+          "reason": "States 17:30 as the end time of “On                 , the Forum” on 18 February 2027. The approved end time is for 19 February 2027, so the two are not compared."
+        }
+      ]
+    }
+  ]
+}

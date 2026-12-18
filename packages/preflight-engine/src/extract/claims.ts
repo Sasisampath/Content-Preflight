@@ -1,5 +1,5 @@
 import type { PreflightDocument } from "../types";
-import { phraseRegExp } from "../text";
+import { findZone, phraseRegExp, tokens } from "../text";
 import { extractDates } from "./dates";
 import { discoverFeature, extractFeatures } from "./features";
 import { extractLimits } from "./limits";
@@ -8,6 +8,7 @@ import { findPlans, scopeContext } from "./model";
 import { extractPrices } from "./pricing";
 import { statementsOf } from "./structure";
 import { extractSupport } from "./support";
+import { extractTimes, type TimeCarry } from "./times";
 
 const cache = new WeakMap<PreflightDocument, Map<string, Claim[]>>();
 
@@ -32,12 +33,14 @@ function documentProduct(document: PreflightDocument, lexicon: Lexicon): string 
  * cached per document object.
  */
 export function extractClaims(document: PreflightDocument, lexicon: Lexicon, asOf: string): Claim[] {
+  const documentText = document.pages.map((page) => page.text).join("\n\n");
   const key = `${asOf}|${lexicon.signature}`;
   const cached = cache.get(document)?.get(key);
   if (cached) return cached;
 
   const product = documentProduct(document, lexicon);
   const claims: Claim[] = [];
+  const carry: TimeCarry = { event: null, date: null };
   for (const page of document.pages) {
     let previousFeature: FeatureEntry | null = null;
     for (const statement of statementsOf(page, document.type)) {
@@ -46,11 +49,26 @@ export function extractClaims(document: PreflightDocument, lexicon: Lexicon, asO
         const found = discoverFeature(statement.text, lexicon);
         if (found && !lexicon.features.some((entry) => entry.key === found.key)) lexicon.features.push(found);
       }
-      const context = scopeContext(statement, lexicon, product);
-      claims.push(...extractPrices(context, asOf), ...extractLimits(context), ...extractSupport(context));
+      const context = scopeContext(statement, lexicon, product, documentText);
+      // A question states nothing: "Is SSO available on Starter?" is not a claim that it is.
+      const question = /\?\s*$/.test(statement.text);
+      if (!question) claims.push(...extractPrices(context, asOf), ...extractLimits(context), ...extractSupport(context));
       const features = extractFeatures(context, lexicon, previousFeature);
       previousFeature = features.feature ?? previousFeature;
-      claims.push(...features.claims, ...extractDates(context, lexicon));
+      if (question) continue;
+      const dates = extractDates(context, lexicon);
+      if (lexicon.draft && dates.length) {
+        // Remember the event (and its day, if it is a single day) for time sentences that follow.
+        const subject = dates[0].subject!;
+        carry.event = { factId: null, subject, tokens: tokens(subject), cue: "time" };
+        carry.date = typeof dates[0].value === "string" && !dates[0].value.includes("/") ? dates[0].value : null;
+      }
+      claims.push(...features.claims, ...dates, ...extractTimes(context, lexicon, carry));
+      // "All Forum times are Central Time (CT)." applies to the times already drafted for that event.
+      const declared = lexicon.draft && carry.event && /\btimes? (?:are|is)\b/i.test(statement.text) ? findZone(statement.text) : null;
+      if (declared) {
+        for (const claim of claims) if (claim.category === "time" && claim.subject === carry.event!.subject && !claim.scope.timeZone) claim.scope.timeZone = declared;
+      }
     }
   }
 
@@ -67,12 +85,25 @@ const NOT_A_PRODUCT = /\b(?:Systems|Inc|Ltd|Marketing|Union|Team|Centre|Center|G
  */
 export function draftLexicon(document: PreflightDocument, productHint?: string): Lexicon {
   const text = document.pages.map((page) => page.text).join("\n");
-  const empty: Lexicon = { products: [], plans: [], features: [], events: [], draft: true, signature: "" };
-  const plans = [...new Set(findPlans(text, empty).map((plan) => plan.name))];
+  const empty: Lexicon = { products: [], plans: [], features: [], events: [], timeEvents: [], limitUnits: [], draft: true, signature: "" };
+  const titleLine = (document.pages[0]?.text.split("\n")[0] ?? document.pages[0]?.label ?? "").trim();
+  const brand = /^[A-Z][A-Za-z0-9]+/.exec(titleLine)?.[0] ?? "";
+  const found = new Set(findPlans(text, empty).map((plan) => plan.name));
+  // Plans named without the word "plan": the subject of a price sentence ("Fleet Pro costs $32 …",
+  // "A Hot Desk membership costs €180 …"), with the brand name in front dropped.
+  const priced = /(?:^|[.!?][ \t]+|\n|,[ \t]+)(?:(?:[Tt]he|[Aa]n?)[ \t]+)?((?:[A-Z][A-Za-z0-9+]*[ \t]+){0,3}[A-Z][A-Za-z0-9+]*)(?:[ \t]+(?:plan|membership|subscription|tier|edition|package))?[ \t]+(?:costs?|is priced at|is|was)[ \t]+(?:US\$|\$|€|£|₹)/g;
+  for (const match of text.matchAll(priced)) {
+    let name = match[1].trim().replace(/^(?:The|An?)\s+/, "");
+    if (brand && name.startsWith(`${brand} `)) name = name.slice(brand.length + 1);
+    if (!name || name === brand || /^(?:Until|From|Since|Before|After|Pricing|Prices?|It|This|That)\b/.test(name)) continue;
+    if ([...found].some((known) => known.toLowerCase() === name.toLowerCase())) continue;
+    found.add(name);
+  }
+  // A longer name wins over a shorter one it contains ("Fleet Pro" over "Pro").
+  const plans = [...found].filter((name) => ![...found].some((other) => other !== name && other.toLowerCase().endsWith(` ${name.toLowerCase()}`)));
 
   let product = productHint ?? null;
   if (!product) {
-    const titleLine = (document.pages[0]?.text.split("\n")[0] ?? document.pages[0]?.label ?? "").trim();
     const title = titleLine.toLowerCase();
     const counts = new Map<string, number>();
     for (const match of text.matchAll(/\b[A-Z][a-z0-9]+(?:\s+[A-Z][a-z0-9]+){1,2}\b/g)) {

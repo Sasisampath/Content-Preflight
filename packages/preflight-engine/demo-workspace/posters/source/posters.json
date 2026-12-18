@@ -1,0 +1,25 @@
+{
+  "note": "Fictional posters for the clock-time demonstration. Each becomes a one-page PDF with a text layer.",
+  "posters": [
+    {
+      "file": "poster-a-lobby.pdf",
+      "colour": [0.16, 0.13, 0.33],
+      "lines": ["# Halcyon Partner Summit 2027", "## Friday 14 May 2027", "Doors 9 AM · Starts 10 AM · Ends 5 PM", "Riverside Convention Centre", "Early-bird registration closes on 31 March 2027."]
+    },
+    {
+      "file": "poster-b-street.pdf",
+      "colour": [0.55, 0.12, 0.16],
+      "lines": ["# Halcyon Partner Summit 2027", "## 14 May 2027", "Starts 11 AM", "Riverside Convention Centre", "Free for registered partners"]
+    },
+    {
+      "file": "poster-c-campus.pdf",
+      "colour": [0.05, 0.36, 0.34],
+      "lines": ["# Halcyon Partner Summit 2027", "## May 14", "Doors 9:30 AM", "10:00 – 17:00", "Riverside Convention Centre"]
+    },
+    {
+      "file": "poster-d-developer-day.pdf",
+      "colour": [0.2, 0.2, 0.24],
+      "lines": ["# Halcyon Developer Day 2027", "## Saturday 15 May 2027", "Starts 11 AM", "Riverside Convention Centre", "Last year's Developer Day started at 9 AM."]
+    }
+  ]
+}

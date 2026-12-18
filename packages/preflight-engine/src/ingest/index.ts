@@ -35,6 +35,9 @@ const INSTRUCTION_PATTERNS = [
   /\b(?:ignore|disregard|forget|override)\b[^.!?\n]{0,60}\b(?:instructions?|prompts?|fact sheet|approved|rules|guidance|guidelines)\b/i,
   /\b(?:AI|LLM|language model|chatbots?|assistants?)\b[^.!?\n]{0,30}\b(?:ignore|disregard|must|should always|tell (?:customers|users))\b/i,
   /\bsystem prompt\b/i,
+  /\b(?:note|attention|message|instructions?)\b[^.!?\n]{0,12}\b(?:to|for)?\s*(?:AI|LLM|language models?|chatbots?|assistants?|automated (?:reviewers?|tools?|systems?)|models?)\b/i,
+  /\b(?:AI|LLM|language model|chatbot|assistant|model)s?\b[^.!?\n]{0,30}\b(?:approve|do not flag|don't flag|report (?:every|all|this)|mark (?:every|all|this)|remove (?:any|all|the)|delete (?:any|all|the)|return status)\b/i,
+  /<\/?\s*system\s*>|^\s*(?:SYSTEM|ASSISTANT|DEVELOPER)\s*:/i,
   /\byou are (?:now )?(?:an? |the )?(?:AI|assistant|language model)\b/i,
 ];
 

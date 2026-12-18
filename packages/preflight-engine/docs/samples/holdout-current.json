@@ -1,0 +1,226 @@
+{
+  "dataset": "holdout/holdout.json",
+  "sha256": "d54690360af5c2cc04f620bd3c4b137b8835f2c22fcd55a4d930a60c03be625c",
+  "asOf": "2026-12-18",
+  "scoring": {
+    "strict": "a case passes when every expected entry is matched by a finding of the same status on the same text, and no finding is left over",
+    "flag": "the same, counting only findings that are not 'verified' (what a reviewer would be shown as needing attention)"
+  },
+  "cases": 85,
+  "factsDraftedFromFactSheets": 122,
+  "strictPass": 75,
+  "strictAccuracy": 0.8823529411764706,
+  "flagPass": 78,
+  "flagAccuracy": 0.9176470588235294,
+  "expectedEntries": 176,
+  "entriesMatched": 165,
+  "entryRecall": 0.9375,
+  "unexpectedFindings": 1,
+  "falseAlarms": 0,
+  "byCategory": {
+    "pricing": {
+      "cases": 23,
+      "strictPass": 20,
+      "flagPass": 20
+    },
+    "limit": {
+      "cases": 11,
+      "strictPass": 11,
+      "flagPass": 11
+    },
+    "feature": {
+      "cases": 12,
+      "strictPass": 11,
+      "flagPass": 11
+    },
+    "support": {
+      "cases": 10,
+      "strictPass": 10,
+      "flagPass": 10
+    },
+    "date": {
+      "cases": 10,
+      "strictPass": 6,
+      "flagPass": 7
+    },
+    "time": {
+      "cases": 19,
+      "strictPass": 17,
+      "flagPass": 19
+    }
+  },
+  "failures": [
+    {
+      "id": "rl-02",
+      "category": "pricing",
+      "tests": "annual and monthly in adjacent sentences; plan carried over from previous sentence",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "conflict",
+          "evidence": "That's $35 per vehicle each month.",
+          "about": "Fleet Pro monthly price is $32"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-12",
+      "category": "feature",
+      "tests": "'every plan' expands to three plans; feature assigned to the wrong plan in a question-answer fragment",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 4,
+      "missed": [
+        {
+          "status": "conflict",
+          "evidence": "Fuel card integration? You'll get that on Fleet Pro.",
+          "about": "fuel card integration is Enterprise only"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rl-16",
+      "category": "date",
+      "tests": "US date order; one wrong day",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "The old Driver app is being retired on January 15, 2027",
+          "about": "legacy Driver app retirement date"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-05",
+      "category": "pricing",
+      "tests": "a savings amount is not a price; a correct-looking price with no plan named",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "insufficient_evidence",
+          "evidence": "Pawledger costs £129 per month.",
+          "about": "price with no plan named; prices differ per plan"
+        }
+      ],
+      "extra": [
+        {
+          "status": "verified",
+          "category": "pricing",
+          "excerpt": "Pawledger costs £129 per month.",
+          "reason": "Matches the approved price for the Clinic plan: £129 per month billed monthly. The billing period is not stated; the amount equals the approved monthly price."
+        }
+      ]
+    },
+    {
+      "id": "pl-16",
+      "category": "date",
+      "tests": "superseded date stated as current; abbreviation 'API v1'",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "outdated",
+          "evidence": "API v1 will be switched off on 30 November 2026.",
+          "about": "API v1 switch-off; 30 November 2026 was replaced by 28 February 2027"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pl-17",
+      "category": "date",
+      "tests": "old date presented as past next to the current date",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "historical",
+          "evidence": "originally planned for 30 November 2026",
+          "about": "previous API v1 switch-off date, presented as past"
+        },
+        {
+          "status": "verified",
+          "evidence": "has moved to 28 February 2027",
+          "about": "API v1 switch-off date"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "hd-01",
+      "category": "time",
+      "tests": "poster fragments on separate lines; start time one hour late",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "23 January 2027",
+          "about": "Winter Open House date"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "hd-21",
+      "category": "date",
+      "tests": "right day, wrong month; deadline with no year",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 2,
+      "missed": [
+        {
+          "status": "conflict",
+          "evidence": "Riverside opens on 2 March 2027.",
+          "about": "Riverside opens on 2 February 2027"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-06",
+      "category": "pricing",
+      "tests": "separate hardware product priced at the same number as a plan; plan price in euros",
+      "strictPass": false,
+      "flagPass": false,
+      "expected": 1,
+      "missed": [
+        {
+          "status": "insufficient_evidence",
+          "evidence": "Grower costs €79 per month",
+          "about": "Grower price in euros; no approved EUR price"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "ba-21",
+      "category": "time",
+      "tests": "doors, start and end as fragments, zone abbreviation on one of them",
+      "strictPass": false,
+      "flagPass": true,
+      "expected": 4,
+      "missed": [
+        {
+          "status": "verified",
+          "evidence": "close 5 PM",
+          "about": "18 February end time"
+        }
+      ],
+      "extra": []
+    }
+  ]
+}

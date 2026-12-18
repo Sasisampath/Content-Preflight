@@ -66,7 +66,7 @@ function renderFacts() {
       {},
       h("tr", {}, h("th", {}, "Category"), h("th", {}, "Scope"), h("th", {}, "Attribute"), h("th", {}, "Value"), h("th", {}, "Reads as")),
       ...state.facts.map((fact) => {
-        const editable = typeof fact.value === "number" || fact.category === "date";
+        const editable = typeof fact.value === "number" || fact.category === "date" || fact.category === "time";
         const input = h("input", {
           value: String(fact.value),
           disabled: !editable,

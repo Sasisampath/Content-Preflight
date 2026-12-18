@@ -2733,7 +2733,7 @@
       "fact_27k5ukvxw00"
     ],
     "asOf": "2026-12-17",
-    "durationMs": 23.43,
+    "durationMs": 27.35,
     "engine": {
       "mode": "deterministic",
       "semanticMatching": false,

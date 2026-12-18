@@ -3,18 +3,41 @@ import { findDates, type Span } from "../text";
 import type { Claim, ScopeContext } from "./model";
 import { resolvePlan, resolveProduct } from "./model";
 
-const CURRENCY: Record<string, string> = { dollars: "USD", dollar: "USD", euros: "EUR", euro: "EUR", pounds: "GBP", pound: "GBP", $: "USD", US$: "USD", USD: "USD", "€": "EUR", EUR: "EUR", "£": "GBP", GBP: "GBP", "₹": "INR", INR: "INR", A$: "AUD", AUD: "AUD", C$: "CAD", CAD: "CAD" };
+const CURRENCY: Record<string, string> = { CA$: "CAD", AU$: "AUD", dollars: "USD", dollar: "USD", euros: "EUR", euro: "EUR", pounds: "GBP", pound: "GBP", $: "USD", US$: "USD", USD: "USD", "€": "EUR", EUR: "EUR", "£": "GBP", GBP: "GBP", "₹": "INR", INR: "INR", A$: "AUD", AUD: "AUD", C$: "CAD", CAD: "CAD" };
 const SYMBOL: Record<string, string> = { USD: "$", EUR: "€", GBP: "£", INR: "₹", AUD: "A$", CAD: "C$" };
 
-const MONEY = /(US\$|A\$|C\$|\$|€|£|₹|\b(?:USD|EUR|GBP|INR|AUD|CAD)\s?)(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d%])|\b(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s?(USD|EUR|GBP|INR|AUD|CAD|dollars?|euros?|pounds?)\b/gi;
+const MONEY = /(US\$|CA\$|AU\$|A\$|C\$|\$|€|£|₹|\b(?:USD|EUR|GBP|INR|AUD|CAD)\s?)(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d%])|\b(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s?(USD|EUR|GBP|INR|AUD|CAD|dollars?|euros?|pounds?)\b/gi;
 
 const PRICE_CUE = /\b(?:costs?|pric(?:e|es|ed|ing)|plans?|tiers?|billed|billing|subscription|fees?|pays?|paid|charged?|starts? at|per (?:user|seat|agent|member|month|year))\b|\/\s?(?:mo|month|yr|year|user|seat)\b/i;
 // Money that is being saved, refunded, discounted or given as an illustration is not a list price.
 const NOT_A_PRICE_NEAR = /\b(?:sav(?:e|ed|es|ing|ings)|discounts?(?: of)?|credits?(?: of)?|refund(?:s|ed)?(?: of)?|rebates?(?: of)?|bonus(?: of)?|margin(?: of)?|commission(?: of)?|revenue(?: of)?|budget(?: of)?|raised|worth|penalt(?:y|ies)(?: of)?|overage(?: of)?)\s+(?:of\s+)?(?:up to |over |about |around |nearly |more than |an? (?:extra|additional) )?$/i;
 const NOT_A_PRICE_STATEMENT = /\b(?:prorat\w+|pro-rat\w+|for example|for instance|e\.g\.|one-time|one-off|set-?up fee|implementation fee|onboarding fee)\b/i;
 
-const PER_UNIT = /(?:\bper|\/|\ba|\beach|\bfor each)\s*(user|seat|agent|member|licen[cs]e|person)\b/i;
-const PER_PERIOD = /(?:\bper|\/|\ba|\beach|\bevery)\s*(month|mo|year|yr|annum)\b/i;
+// A price that only applies under a discount, promotion or special programme is not the standard price.
+const DISCOUNT =
+  /\b(?:discount(?:s|ed)?|promo(?:s|tion|tions|tional)?|coupons?|vouchers?|code [A-Z0-9]{3,}|on sale|sale price|special (?:offer|price|rate)|limited[- ]time|introductory|intro (?:price|offer|rate)|launch (?:offer|price)|early[- ](?:adopter|bird)|students?|education(?:al)?|academic|non-?profits?|charit(?:y|ies)|startups?|first (?:\w+ )?(?:months?|year|quarter)|\d+\s?% off|half[- ]price|black friday|cyber monday|referral|loyalty|bundle(?:d)? (?:price|deal)|deal|grandfathered|legacy customers?|partner rate|reseller|wholesale|volume pricing|bulk)\b/i;
+const STANDARD_PRICE = /\b(?:regular|standard|normal|list|full|usual)(?: price| rate)?(?: is| of|:)?\s*$/i;
+const CLAUSE_BREAK = /;|\s[—–]\s|,\s+(?:but|while|whereas|and)\s|\.\s/g;
+
+/** The clause a value sits in: the text between the nearest clause breaks around it. */
+function clauseAround(text: string, start: number, end: number): string {
+  let from = 0;
+  let to = text.length;
+  CLAUSE_BREAK.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = CLAUSE_BREAK.exec(text))) {
+    if (match.index + match[0].length <= start) from = match.index + match[0].length;
+    else if (match.index >= end) {
+      to = match.index;
+      break;
+    }
+  }
+  return text.slice(from, to);
+}
+
+const PER_UNIT = /(?:\bper|\/|\ba|\beach|\bfor each)\s*(?!month|mo\b|year|yr\b|annum|day|week|quarter|few|lot|bit|great|good|little|new|single|whole)([a-z]{3,})\b/i;
+const PER_PERIOD = /(?:\bper|\/|\ba|\beach|\bevery)\s*(month|mo|year|yr|annum)\b|^\s*(monthly|yearly|annually)\b/i;
+const USER_WORDS = /^(?:user|seat|agent|member|licen[cs]e|person|head|login)s?$/i;
 const COMMITMENT = /\b(?:billed|paid|pay|paying|charged|invoiced)\s+(monthly|annually|yearly)\b|\b(annual|yearly|monthly|month-to-month)\s+(?:billing|plan|contract|commitment|subscription|term)\b/gi;
 
 const HISTORICAL = /\b(?:was|were|used to|previously|formerly|originally|initially|old price|prior to|before|until|up from|increased from|raised from|rose from|changed from|down from|no longer|at launch|launched)\b/gi;
@@ -86,7 +109,8 @@ export function extractPrices(context: ScopeContext, asOf: string): Claim[] {
   if (!money.length) return [];
   if (NOT_A_PRICE_STATEMENT.test(text)) return [];
   const cueText = `${text} ${statement.page.annotations?.length ? "plan" : ""}`;
-  if (!PRICE_CUE.test(cueText)) return [];
+  // A price needs pricing words, or an approved plan named right there with it.
+  if (!PRICE_CUE.test(cueText) && !context.plans.some((plan) => plan.known)) return [];
 
   const dates = findDates(text);
   const statementCommitments = [...new Set(commitmentIn(text))];
@@ -99,6 +123,12 @@ export function extractPrices(context: ScopeContext, asOf: string): Claim[] {
     const before = text.slice(previousEnd, value.start);
     const after = text.slice(value.end, nextStart);
     if (NOT_A_PRICE_NEAR.test(before)) return;
+    if (DISCOUNT.test(clauseAround(text, value.start, value.end)) && !STANDARD_PRICE.test(before)) {
+      // "The regular price of the Team plan is $30, discounted to $15 for students": $30 is the standard price, $15 is not.
+      const lead = text.slice(0, value.start);
+      const named = [...lead.matchAll(/\b(?:regular|standard|normal|list|full|usual) (?:price|rate)\b/gi)].pop();
+      if (!named || previousEnd > named.index! || DISCOUNT.test(lead.slice(named.index!))) return;
+    }
 
     const absolute = { start: statement.start + value.start, end: statement.start + value.end };
     const notes: string[] = [];
@@ -110,7 +140,7 @@ export function extractPrices(context: ScopeContext, asOf: string): Claim[] {
     let billing = commitmentIn(after.split(clause)[0])[0] ?? commitmentIn(before.split(clause).pop()!).pop() ?? commitmentIn(after)[0] ?? commitmentIn(before).pop();
     if (billing) notes.push(`${billing} billing stated next to the price`);
     if (!billing && cell) {
-      billing = commitmentIn(cell.context)[0];
+      billing = commitmentIn(cell.context)[0] ?? (/\b(?:monthly|per month|a month)\b/i.test(cell.context) ? "monthly" : /\b(?:annual(?:ly)?|yearly|per year|a year)\b/i.test(cell.context) ? "annual" : undefined);
       if (billing) notes.push(`${billing} billing from the column heading “${cell.context}”`);
     }
     if (!billing && statementCommitments.length === 1) {
@@ -126,7 +156,8 @@ export function extractPrices(context: ScopeContext, asOf: string): Claim[] {
       const tail = text.slice(money[money.length - 1].end).replace(COMMITMENT, " ");
       if (index < money.length - 1 && !/[.;]/.test(text.slice(value.end, money[money.length - 1].end))) periodMatch = PER_PERIOD.exec(tail);
     }
-    const per = periodMatch ? (/^(?:month|mo)$/i.test(periodMatch[1]) ? "month" : "year") : undefined;
+    const periodWord = periodMatch ? (periodMatch[1] ?? periodMatch[2]) : cell && /\b(?:per|a) (month|year)\b/i.exec(cell.context)?.[1];
+    const per = periodWord ? (/^mo/i.test(periodWord) ? "month" : "year") : undefined;
 
     // Past, present or future?
     let temporal: Claim["temporal"] = "current";
@@ -193,7 +224,7 @@ export function extractPrices(context: ScopeContext, asOf: string): Claim[] {
         currency: value.currency,
         ...(billing ? { billingPeriod: billing } : {}),
         ...(per ? { per } : {}),
-        ...(unitMatch ? { perUnit: "user" } : {}),
+        ...(unitMatch ? { perUnit: USER_WORDS.test(unitMatch[1]) ? "user" : unitMatch[1].toLowerCase() } : {}),
       },
       otherProduct: !!product.product && !product.product.known,
       unknownPlan: !!plan.plan && !plan.plan.known,

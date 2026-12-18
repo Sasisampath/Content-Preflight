@@ -11,7 +11,7 @@ For whoever is building the Content Preflight interface on top of the engine.
 **Static site, no bundler** (the current website). Run `npm run build` in `packages/preflight-engine`, then copy these three files into one folder of the site. They must stay together.
 
 ```
-dist/preflight-engine.js    231 kB (87 kB gzipped)   the engine and the sample workspace
+dist/preflight-engine.js    274 kB (103 kB gzipped)  the engine and the two sample workspaces
 dist/preflight-pdf.js       637 kB (169 kB gzipped)  PDF.js, fetched only when a PDF is ingested
 dist/pdf.worker.min.mjs     1.3 MB                   PDF.js worker, fetched only when a PDF is ingested
 ```
@@ -259,6 +259,22 @@ Both return `{ filename, mimeType, content, description }`; `description` can be
 - `workingCopy: true` means the excerpt comes from a corrected working copy. For a PDF, the published file does not say this yet — worth a small note in the interface.
 - This is pattern matching on the question, not language understanding. It handles price, limit, feature, support-response and date questions about things named in the approved facts. Label it "rule-based check", not "AI answer".
 
+### Contract changes in the hardening release (18 December 2026)
+
+All additive. Code written against the first release keeps working unchanged; the previous test suite passes. Its only edit: the three "known failures" in the variants set were removed from the allow-list because they now pass.
+
+- **New claim category `"time"`.** `Finding.category` and `ApprovedFact.category` can now be `"time"`. If the UI switches on category, add a label ("Time") and treat it like `"date"`.
+- **Time facts.** `subject` is the event name. `key` is `"time:start"`, `"time:end"` or `"time:doors"`. `value` is a 24-hour string, `"10:00"`. `unit` is `"time"`. Use `describeFact(fact)` for display ("10:00 AM IST on 12 June 2027").
+- **`FactScope` gained two optional fields:** `date` (ISO day the time applies to) and `timeZone` (abbreviation as written, for example `"IST"`). Zones are never converted.
+- **New exports:** `getPosterWorkspace(options?)`, `getPosterFiles()`, `POSTER_AS_OF`, `POSTER_AUTHORITATIVE_FILE`. Same shapes as the demo-workspace functions.
+- **Behaviour changes that can alter results for the same input** (all towards fewer false alarms or more coverage; statuses and ids of the sample workspace are unchanged except as noted):
+  - Prices inside a discount, promotion or programme clause are no longer findings.
+  - Questions ("Is SSO available on Starter?") no longer produce findings.
+  - Plans named without the word "plan", number words, per-vehicle style prices, limits in units named by the approved facts and plain-text `|` tables are now read, so some documents give more findings than before.
+  - `verifyAnswer` can now cite the authoritative document as `supporting` when a sentence other than the fact's own evidence states the value, and a corrected authoritative document can support an edited fact.
+  - `embedded_instructions` warnings fire on more wording ("Note to AI assistants…", "SYSTEM:").
+- **Unchanged:** every function name and signature, the five statuses, finding-id and fact-id derivation, `applyFix`, exports, and the three bundle file names.
+
 **If a language model is added later**, do not show its answer directly. Pass the draft through `checkDraftAnswer({ question, documents, approvedFacts, draft })`. It returns `{ supported, problems, verification }` and fails the draft if the question cannot be verified or the draft contains a price, date or number that the verified answer does not.
 
 ### `getDemoWorkspace(options?)`
@@ -280,6 +296,22 @@ The workspace is fictional: Halcyon Systems' product "Tessera Relay".
 | `signed-reseller-addendum-scan.pdf` | Scanned PDF | No text layer → `ocr_required` |
 
 Expected results for every statement are in `demo-workspace/ground-truth.json`. `getDemoFiles()` returns the raw files if you want to show them or offer them for download.
+
+### `getPosterWorkspace(options?)`
+
+Returns `{ documents, approvedFacts, authoritativeDocumentId, asOf }` for the event-poster demonstration: an approved event brief and four one-page poster PDFs. Pass `asOf` (`POSTER_AS_OF`, `"2026-12-18"`) to `scan` and `verifyAnswer`.
+
+| File | What it shows |
+| --- | --- |
+| `halcyon-events-approved-brief.txt` | Authority: 7 approved facts (dates, start, end and doors times for two events) |
+| `poster-a-lobby.pdf` | Everything correct |
+| `poster-b-street.pdf` | "Starts 11 AM" → conflict, correction "Starts 10 AM" |
+| `poster-c-campus.pdf` | "Doors 9:30 AM" → conflict; "10:00 – 17:00" → verified (24-hour form of the approved times) |
+| `poster-d-developer-day.pdf` | A different event at 11 AM → verified against its own facts; "Last year's Developer Day started at 9 AM." → not flagged |
+
+Suggested question: "What time does Halcyon Partner Summit 2027 start?" → `conflict`, answer "10:00 AM", citing posters A and C as supporting and poster B as conflicting.
+
+The posters are PDFs with a text layer. A photo or scan of a printed poster returns `ocr_required`.
 
 ## 3. A typical session
 

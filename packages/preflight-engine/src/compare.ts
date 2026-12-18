@@ -1,8 +1,8 @@
 import type { ApprovedFact, Finding, PreflightDocument, Status } from "./types";
-import { formatDate, hash } from "./text";
+import { formatDate, formatTime, hash } from "./text";
 import type { Claim } from "./extract/model";
 import { amountFor, formatMoney } from "./extract/pricing";
-import { formatLimit } from "./extract/limits";
+import { formatLimit, plural } from "./extract/limits";
 import { formatDuration } from "./extract/support";
 import { evidenceSupports } from "./facts";
 
@@ -21,6 +21,9 @@ export function describeFact(fact: ApprovedFact): string {
     return parts.join(" ");
   }
   if (fact.category === "date" && typeof fact.value === "string") return formatDate(fact.value);
+  if (fact.category === "time" && typeof fact.value === "string") {
+    return `${formatTime(fact.value)}${fact.scope.timeZone ? ` ${fact.scope.timeZone}` : ""}${fact.scope.date ? ` on ${formatDate(fact.scope.date)}` : ""}`;
+  }
   if (fact.category === "feature") return fact.value ? "available" : "not available";
   if (fact.category === "support" && typeof fact.value === "number" && fact.unit) {
     return `${formatDuration(fact.value, fact.unit)}${fact.scope.severity === "critical" ? " for critical issues" : ""}`;
@@ -28,7 +31,7 @@ export function describeFact(fact: ApprovedFact): string {
   if (fact.category === "limit") {
     const kind = fact.key.split(":")[1] ?? "";
     const amount = formatLimit(fact.value as number | string, kind);
-    const noun = kind === "storage" ? "of storage" : kind === "inbox" ? "inboxes" : `${kind.replace(/^api /, "API ")}s`;
+    const noun = kind === "storage" ? "of storage" : plural(kind.replace(/^api /, "API "));
     return `${amount} ${noun}${fact.scope.per ? ` per ${fact.scope.per}` : ""}`;
   }
   return String(fact.value);
@@ -158,18 +161,72 @@ function compareDate(claim: Claim, facts: ApprovedFact[], archived: boolean, asO
   const stated = String(claim.value);
   const strip = (value: string) => (stated.startsWith("0000") ? value.replace(/\b\d{4}-/g, "0000-") : value);
   const approved = strip(fact.value);
-  const matches = approved === stated || (!stated.includes("/") && approved.split("/")[0] === stated);
+  const [rangeStart, rangeEnd] = approved.split("/");
+  const within = !stated.includes("/") && !!rangeEnd && stated >= rangeStart && stated <= rangeEnd;
+  const matches = approved === stated || within;
   const name = `“${fact.subject}”`;
   if (matches) {
-    const partial = approved !== stated ? " (the statement gives only the first day)" : stated.startsWith("0000") ? " (the statement gives no year)" : "";
+    const partial = approved !== stated ? " (the statement gives one day of it)" : stated.startsWith("0000") ? " (the statement gives no year)" : "";
     return { status: "verified", fact, reason: `Matches the approved date for ${name}: ${describeFact(fact)}${partial}.` };
   }
   if (archived) return { status: "historical", fact, reason: `This document describes itself as archived, so the date ${claim.valueText} is treated as historical.` };
   return { status: "conflict", fact, reason: `States ${claim.valueText} for ${name}. The approved date is ${describeFact(fact)}.` };
 }
 
+const KIND_LABEL: Record<string, string> = { "time:start": "start time", "time:end": "end time", "time:doors": "doors-open time" };
+
+/** The same day? A date written without a year matches on day and month. */
+function sameDay(a: string, b: string): boolean {
+  return a === b || ((a.startsWith("0000") || b.startsWith("0000")) && a.slice(5) === b.slice(5));
+}
+
+/**
+ * Clock times are compared only for the same event, the same kind of time
+ * (start, end, doors) and the same day. Time zones are never converted.
+ */
+function compareTime(claim: Claim, facts: ApprovedFact[], archived: boolean, asOf: string): Verdict | null {
+  const forEvent = facts.filter((fact) => fact.category === "time" && same(fact.subject, claim.subject) && isCurrent(fact, asOf));
+  if (!forEvent.length) return null;
+  const label = KIND_LABEL[claim.key] ?? "time";
+  const name = `“${claim.subject}”`;
+  const stated = `${claim.valueText}${claim.scope.timeZone ? ` ${claim.scope.timeZone}` : ""}`;
+  let pool = forEvent.filter((fact) => fact.key === claim.key);
+  if (!pool.length) {
+    return { status: "insufficient_evidence", fact: null, reason: `States ${stated} as the ${label} of ${name}, but there is no approved ${label} for that event. A ${label} is not compared with a ${forEvent.map((fact) => KIND_LABEL[fact.key] ?? "time").filter((kind, index, all) => all.indexOf(kind) === index).join(" or ")}.` };
+  }
+  if (claim.scope.date) {
+    const onDay = pool.filter((fact) => !fact.scope.date || sameDay(fact.scope.date, claim.scope.date!));
+    if (!onDay.length) {
+      return { status: "insufficient_evidence", fact: null, reason: `States ${stated} as the ${label} of ${name} on ${formatDate(claim.scope.date)}. The approved ${label} is for ${pool.map((fact) => formatDate(fact.scope.date!)).join(" and ")}, so the two are not compared.` };
+    }
+    pool = onDay;
+  } else if (new Set(pool.map((fact) => fact.value)).size > 1) {
+    return { status: "insufficient_evidence", fact: null, reason: `States ${stated} as the ${label} of ${name} without saying which day. The approved ${label} differs by day, so this cannot be confirmed or contradicted.` };
+  }
+  const equals = (fact: ApprovedFact) => fact.value === claim.value || claim.aliases.includes(String(fact.value));
+  const zoneOf = (fact: ApprovedFact) => fact.scope.timeZone ?? null;
+  const claimZone = claim.scope.timeZone ?? null;
+  const sameZone = pool.filter((fact) => zoneOf(fact) === claimZone || !zoneOf(fact) || !claimZone);
+  if (!sameZone.length) {
+    return { status: "insufficient_evidence", fact: pool[0], reason: `States ${stated} as the ${label} of ${name}. The approved time is ${describeFact(pool[0])}. The time zones differ and are not converted, so the two are not compared.` };
+  }
+  const match = sameZone.find(equals);
+  if (match) {
+    const loose = claim.value !== match.value ? " (written without am or pm; read as the approved time)" : zoneOf(match) !== claimZone ? " (only one of the two states a time zone)" : "";
+    return { status: "verified", fact: match, reason: `Matches the approved ${label} of ${name}: ${describeFact(match)}${loose}.` };
+  }
+  const target = sameZone[0];
+  if (claimZone && !zoneOf(target)) {
+    return { status: "insufficient_evidence", fact: target, reason: `States ${stated} as the ${label} of ${name}. The approved time is ${describeFact(target)} with no time zone, so it is unclear whether these are the same moment.` };
+  }
+  if (archived) return { status: "historical", fact: target, reason: `This document describes itself as archived, so the time ${stated} is treated as historical.` };
+  const zoneNote = zoneOf(target) && !claimZone ? " The statement gives no time zone." : "";
+  return { status: "conflict", fact: target, reason: `States ${stated} as the ${label} of ${name}. The approved ${label} is ${describeFact(target)}.${zoneNote}` };
+}
+
 function judge(claim: Claim, facts: ApprovedFact[], archived: boolean, asOf: string): Verdict | null {
   if (claim.category === "date") return compareDate(claim, facts, archived, asOf);
+  if (claim.category === "time") return compareTime(claim, facts, archived, asOf);
 
   const sameKind = facts.filter((fact) => fact.category === claim.category && fact.key === claim.key);
   if (!sameKind.length) return null;

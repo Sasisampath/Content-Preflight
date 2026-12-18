@@ -46,6 +46,20 @@ function interpret(question: string, lexicon: Lexicon, facts: ApprovedFact[]): Q
   }
 
   const own = new Set(tokens(question));
+  // "What time does X start?", "When do doors open for X?"
+  if (/\b(?:what time|at what time|start time|end time|finish time|doors?|gates?|how late|what hour)\b/i.test(question)) {
+    const named = lexicon.timeEvents.filter((event) => {
+      const words = event.tokens.filter((token) => !/^\d/.test(token));
+      const rivalYear = [...own].some((token) => /^(?:19|20)\d{2}$/.test(token) && !event.tokens.includes(token));
+      return words.length > 0 && words.every((token) => own.has(token)) && !rivalYear;
+    });
+    if (named.length === 1) {
+      const key = /\b(?:doors?|gates?)\b/i.test(question) ? "time:doors" : /\b(?:end|ends|finish|finishes|over|close|closes|how late|until)\b/i.test(question) ? "time:end" : "time:start";
+      const ids = facts.filter((fact) => fact.category === "time" && fact.key === key && fact.subject.toLowerCase() === named[0].subject.toLowerCase()).map((fact) => fact.id);
+      const what = key === "time:doors" ? "doors-open time" : key === "time:end" ? "end time" : "start time";
+      return { ...base, plan: null, category: "time", key, factIds: ids, detail: `${what} of ${named[0].subject}` };
+    }
+  }
   const events = lexicon.events.filter((event) => {
     const words = event.tokens.filter((token) => !/^\d/.test(token));
     const years = event.tokens.filter((token) => /^(?:19|20)\d{2}$/.test(token));
@@ -85,6 +99,8 @@ function phrase(question: Question, chosen: ApprovedFact[]): string {
       return `${plan} includes ${first.value === "unlimited" ? "" : "up to "}${describeFact(first)}.`;
     case "support":
       return chosen.map((fact) => `${fact.scope.plan ?? fact.subject} customers receive a first response within ${describeFact(fact)}.`).join(" ");
+    case "time":
+      return chosen.map((fact) => `${fact.subject}: ${fact.key === "time:doors" ? "doors open at" : fact.key === "time:end" ? "ends at" : "starts at"} ${describeFact(fact)}.`).join(" ");
     case "date":
       return chosen.map((fact) => `${fact.subject[0].toUpperCase()}${fact.subject.slice(1)}: ${describeFact(fact)}.`).join(" ");
     case "feature": {
@@ -178,7 +194,10 @@ export async function verifyAnswer(input: VerifyAnswerInput): Promise<Verificati
     let supported = false;
     if (fact.evidence && evidenceSupports(fact)) supported = cite(fact.evidence.documentId, fact.evidence.page, fact.evidence.excerpt, "approved");
     for (const finding of result.findings) {
-      if (finding.factId !== fact.id || finding.status !== "verified" || finding.documentId === fact.evidence?.documentId) continue;
+      // The approved excerpt itself is already cited; any other sentence that states the value counts,
+      // including one in the authoritative document after it has been corrected.
+      const isApprovedExcerpt = finding.documentId === fact.evidence?.documentId && finding.excerpt === fact.evidence?.excerpt && evidenceSupports(fact);
+      if (finding.factId !== fact.id || finding.status !== "verified" || isApprovedExcerpt) continue;
       if (citations.filter((entry) => entry.role === "supporting").length >= 3 && supported) break;
       supported = cite(finding.documentId, finding.page, finding.excerpt, "supporting") || supported;
     }
