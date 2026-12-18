@@ -46,7 +46,7 @@ npm test                              # 10 model assertions
 npm run test:server                   # 8 checks on model output (no network)
 npm test --prefix packages/preflight-engine   # 57 engine tests
 npm run test:browser                  # 22 browser tests, no keys needed
-npm run test:models                   # 6 browser tests against the real APIs; needs both keys
+npm run test:models                   # 14 browser tests against the real APIs; needs both keys
 ```
 
 ## Where things are

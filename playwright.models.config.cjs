@@ -11,5 +11,9 @@ module.exports = defineConfig({
     { name: "desktop", use: { viewport: { width: 1366, height: 840 } } },
     { name: "mobile", use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
   ],
-  webServer: { command: "node build.mjs && node server.mjs", url: "http://127.0.0.1:4178/api/capabilities", env: { PORT: "4178" }, timeout: 120000 },
+  webServer: [
+    { command: "node build.mjs && node server.mjs", url: "http://127.0.0.1:4178/api/capabilities", env: { PORT: "4178" }, timeout: 120000 },
+    // The same app with Gemini switched off at the server, to exercise the labelled OpenAI fallback.
+    { command: "sleep 6 && node server.mjs", url: "http://127.0.0.1:4179/api/capabilities", env: { PORT: "4179", PREFLIGHT_SIMULATE_GEMINI_OUTAGE: "1" }, timeout: 120000 },
+  ],
 });

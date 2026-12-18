@@ -75,11 +75,11 @@ export async function geminiCompare({ key, model, reference, candidate }) {
   return { raw: parsed, ms, model, usage: data.usageMetadata ?? null };
 }
 
-async function openaiJson({ key, model, system, user, schemaName, schema }) {
+async function openaiJson({ key, model, system, user, schemaName, schema, timeoutMs }) {
   const { data, ms } = await post('OpenAI', 'https://api.openai.com/v1/chat/completions', { authorization: 'Bearer ' + key }, {
     model, messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
     response_format: { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } },
-  });
+  }, timeoutMs);
   const text = data.choices?.[0]?.message?.content ?? '';
   let parsed;
   try { parsed = JSON.parse(text); } catch { throw new ProviderError('OpenAI', 502, 'the reply was not the requested JSON (' + short(data.choices?.[0]?.message?.refusal || data.choices?.[0]?.finish_reason || text) + ')'); }
@@ -106,6 +106,24 @@ For each statement, find the one approved passage about the same thing (same pro
 Return an entry only for "contradicts", "changes_meaning" and "agrees". For those, give passageId, statementQuote (the exact words copied from the statement that carry the difference or agreement), approvedQuote (the exact words copied from the passage), a one-sentence explanation naming what changed, and your confidence. Use "high" only when the change is unmistakable from the two quotes alone.
 ${GROUND_RULES}`,
     user: `<documents>\nAPPROVED SOURCE PASSAGES\n${passages.map((p) => `- id ${p.id}: "${p.text}"`).join('\n')}\n\nSTATEMENTS TO REVIEW\n${statements.map((st) => `- id ${st.id} (${st.document}): "${st.text}"`).join('\n')}\n</documents>` });
+}
+
+// Fallback for a Gemini outage: the same instructions and the same output shape, answered by OpenAI's
+// vision input. The server labels every such answer as a fallback; it is never presented as Gemini's.
+const picture = (image) => ({ type: 'image_url', image_url: { url: `data:${image.mimeType};base64,${image.dataBase64}` } });
+const text = (value) => ({ type: 'text', text: value });
+export function openaiRead({ key, model, mimeType, dataBase64 }) {
+  return openaiJson({ key, model, schemaName: 'image_reading', timeoutMs: 60000,
+    schema: obj({ legible: { type: 'boolean' }, notes: { type: 'string' }, pages: { type: 'array', items: obj({ text: { type: 'string' } }) },
+      claims: { type: 'array', items: obj({ category: { type: 'string', enum: ['price', 'limit', 'feature', 'support', 'date', 'time', 'other'] }, subject: { type: 'string' }, value: { type: 'string' }, quote: { type: 'string' } }) } }),
+    system: READING_PROMPT, user: [picture({ mimeType, dataBase64 })] });
+}
+export function openaiCompare({ key, model, reference, candidate }) {
+  const box = { type: 'array', items: { type: 'integer' } };
+  return openaiJson({ key, model, schemaName: 'visual_comparison', timeoutMs: 70000,
+    schema: obj({ comparable: { type: 'boolean' }, notes: { type: 'string' }, matches: { type: 'array', items: { type: 'string' } },
+      differences: { type: 'array', items: obj({ aspect: { type: 'string', enum: ['text', 'logo', 'colour', 'layout', 'imagery', 'missing element', 'added element', 'other'] }, reference: { type: 'string' }, candidate: { type: 'string' }, severity: { type: 'string', enum: ['major', 'minor'] }, confidence: { type: 'string', enum: ['high', 'medium', 'low'] }, referenceBox: box, candidateBox: box }) } }),
+    system: COMPARE_PROMPT, user: [text('APPROVED REFERENCE:'), picture(reference), text('NEW VERSION TO CHECK:'), picture(candidate)] });
 }
 
 export function openaiRewrite({ key, model, statement, passage }) {
@@ -188,7 +206,9 @@ Begin your reply with exactly one of these labels, then one or two sentences:
 SUPPORTED: reliable public sources state the same thing.
 CONTRADICTED: reliable public sources state something different. Say what they state.
 NOT FOUND: you found no reliable public source about this, or the claim concerns a private, internal or fictional matter that public sources cannot settle.
-Cite the pages you relied on. Do not rely on memory: if the search found nothing usable, answer NOT FOUND.`,
+Cite the pages you relied on. Do not rely on memory: if the search found nothing usable, answer NOT FOUND.
+Then, for each page you cite, add one line in exactly this form, copying at most 15 consecutive words exactly as they appear on that page:
+QUOTE: "<words copied from the page>"`,
   }, 70000);
   const message = (data.output ?? []).filter((item) => item.type === 'message').flatMap((item) => item.content ?? []);
   const text = message.map((part) => part.text ?? '').join(' ');
@@ -199,5 +219,6 @@ Cite the pages you relied on. Do not rely on memory: if the search found nothing
     for (const name of [...url.searchParams.keys()]) if (/^(utm_|trk$)/.test(name)) url.searchParams.delete(name);
     if (!links.has(url.href)) links.set(url.href, { url: url.href, title: String(note.title ?? url.hostname).slice(0, 160), site: url.hostname.replace(/^www\./, '') });
   }
-  return { text, sources: [...links.values()].slice(0, 4), searched: (data.output ?? []).some((item) => item.type === 'web_search_call'), ms, model };
+  const quotes = [...text.matchAll(/QUOTE:\s*["“]([^"”\n]{8,200})["”]/g)].map((match) => match[1].trim()).slice(0, 6);
+  return { text: text.replace(/\s*QUOTE:[^\n]*/g, ' '), quotes, sources: [...links.values()].slice(0, 4), searched: (data.output ?? []).some((item) => item.type === 'web_search_call'), ms, model };
 }

@@ -4,8 +4,8 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { loadEnv } from './server/env.mjs';
-import { ProviderError, geminiCompare, geminiRead, openaiDraft, openaiExplain, openaiOnline, openaiReview, openaiRewrite, openaiRoute, pickModels } from './server/providers.mjs';
-import { unsupportedFigures, checkOnline, checkComparison, checkExplanation, checkReading, checkReview, checkRoute } from './server/validate.mjs';
+import { ProviderError, geminiCompare, geminiRead, openaiCompare, openaiDraft, openaiExplain, openaiOnline, openaiRead, openaiReview, openaiRewrite, openaiRoute, pickModels } from './server/providers.mjs';
+import { unsupportedFigures, checkOnline, pageText, checkComparison, checkExplanation, checkReading, checkReview, checkRoute } from './server/validate.mjs';
 
 const keys = loadEnv();
 const root = resolve('public-build'), port = Number(process.env.PORT) || 4177;
@@ -26,14 +26,15 @@ const need = (provider) => { if (!capabilities()[provider].available) throw Obje
 // models this key offers, and start next time from the one that answered.
 let geminiOrder = [models.gemini, ...(models.geminiFallbacks ?? [])].filter(Boolean);
 const GEMINI_ATTEMPTS = 4; // with per-request timeouts this bounds a read at about 100 s and a comparison at about 140 s
-async function gemini(call) {
-  let last;
+const OUTAGE = process.env.PREFLIGHT_SIMULATE_GEMINI_OUTAGE === '1'; // for rehearsing and testing the fallback
+async function gemini(call, fallback) {
+  let last = new ProviderError('Gemini', 503, 'outage simulated for a rehearsal');
   const tried = [];
-  for (const model of geminiOrder.slice(0, GEMINI_ATTEMPTS)) {
+  for (const model of OUTAGE ? [] : geminiOrder.slice(0, GEMINI_ATTEMPTS)) {
     try {
       const result = await call(model);
       geminiOrder = [model, ...geminiOrder.filter((id) => id !== model)];
-      return { ...result, tried };
+      return { ...result, provider: 'Gemini', tried };
     } catch (error) {
       last = error;
       if (!(error instanceof ProviderError) || ![404, 429, 500, 503, 504].includes(error.status)) throw error;
@@ -43,22 +44,30 @@ async function gemini(call) {
       console.log('          Gemini ' + model + ' unavailable (' + error.status + '), trying the next model');
     }
   }
-  throw new ProviderError('Gemini', last.status, 'did not answer after trying ' + tried.length + ' models (last: ' + last.message.replace(/^Gemini: /, '') + '). Nothing was changed; you can retry.');
+  const why = last.message.replace(/^Gemini: /, '');
+  // Gemini is down. If OpenAI is configured it does the same job, and the answer says so everywhere it is shown.
+  if (fallback && keys.openai && models.openai) {
+    try {
+      console.log('          Gemini did not answer; using OpenAI as a labelled fallback');
+      return { ...(await fallback()), provider: 'OpenAI', fallbackFor: 'Gemini', fallbackReason: why, tried };
+    } catch (error) { throw new ProviderError('Gemini', last.status, 'did not answer (' + why + '), and the OpenAI fallback also failed (' + error.message.replace(/^OpenAI: /, '') + '). Nothing was changed; you can retry.'); }
+  }
+  throw new ProviderError('Gemini', last.status, 'did not answer after trying ' + tried.length + ' models (last: ' + why + '). Nothing was changed; you can retry.');
 }
-const meta = (provider, result) => ({ provider, model: result.model, ms: result.ms, ...(result.tried?.length ? { tried: result.tried } : {}) });
+const meta = (provider, result) => ({ provider: result.provider ?? provider, model: result.model, ms: result.ms, ...(result.tried?.length ? { tried: result.tried } : {}), ...(result.fallbackFor ? { fallbackFor: result.fallbackFor, fallbackReason: result.fallbackReason } : {}) });
 
 const api = {
   async read(input) {
     need('gemini');
     if (!/^(image\/(png|jpe?g|webp|heic|heif)|application\/pdf)$/.test(input.mimeType || '')) throw Object.assign(Error('Gemini reads PNG, JPEG, WebP, HEIC and PDF files.'), { status: 415 });
-    const result = await gemini((model) => geminiRead({ key: keys.gemini, model, mimeType: input.mimeType, dataBase64: input.dataBase64 }));
+    const result = await gemini((model) => geminiRead({ key: keys.gemini, model, mimeType: input.mimeType, dataBase64: input.dataBase64 }), /^image\//.test(input.mimeType) ? () => openaiRead({ key: keys.openai, model: models.openai, mimeType: input.mimeType, dataBase64: input.dataBase64 }) : null);
     return { ...checkReading(result.raw), ...meta('Gemini', result) };
   },
   async compare(input) {
     need('gemini');
     const ok = (image) => /^image\/(png|jpe?g|webp)$/.test(image?.mimeType || '') && image.dataBase64;
     if (!ok(input.reference) || !ok(input.candidate)) throw Object.assign(Error('Both files must be PNG, JPEG or WebP images.'), { status: 415 });
-    const result = await gemini((model) => geminiCompare({ key: keys.gemini, model, reference: input.reference, candidate: input.candidate }));
+    const result = await gemini((model) => geminiCompare({ key: keys.gemini, model, reference: input.reference, candidate: input.candidate }), () => openaiCompare({ key: keys.openai, model: models.openai, reference: input.reference, candidate: input.candidate }));
     return { ...checkComparison(result.raw), ...meta('Gemini', result) };
   },
   async review(input) {
@@ -81,13 +90,18 @@ const api = {
     const claim = String(input.claim || '').replace(/["\n\r]/g, ' ').slice(0, 500);
     if (claim.split(' ').length < 3) throw Object.assign(Error('The claim is too short to search for.'), { status: 400 });
     const result = await openaiOnline({ key: keys.openai, model: models.openai, claim });
-    // Open each cited page from here, so a link that does not exist is never shown as evidence.
-    const opened = {};
+    // Fetch each cited page from here. A link that does not open is dropped; a page whose text does not
+    // contain the quoted words stays a research lead and is never called evidence.
+    const pages = {};
     await Promise.all(result.sources.map(async (source) => {
-      try { const page = await fetch(source.url, { redirect: 'follow', signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; ContentPreflight-local/1.0)', accept: 'text/html,*/*' } }); opened[source.url] = page.status < 400 || page.status === 403 || page.status === 429; await page.body?.cancel(); }
-      catch { opened[source.url] = false; }
+      try {
+        const page = await fetch(source.url, { redirect: 'follow', signal: AbortSignal.timeout(9000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; ContentPreflight-local/1.0)', accept: 'text/html,text/plain,*/*' } });
+        if (page.status >= 400) { pages[source.url] = page.status === 403 || page.status === 429; await page.body?.cancel(); return; }
+        const type = page.headers.get('content-type') || '';
+        pages[source.url] = /text\/|html|xml/.test(type) ? pageText((await page.text()).slice(0, 2_000_000)) : true;
+      } catch { pages[source.url] = false; }
     }));
-    return { ...checkOnline(result, opened), searched: result.searched, ...meta('OpenAI', result) };
+    return { ...checkOnline(result, pages), searched: result.searched, ...meta('OpenAI', result) };
   },
   async explain(input) {
     need('openai');

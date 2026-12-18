@@ -1,7 +1,7 @@
 // node --test server/   — checks on model output, with made-up model replies. No network.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkOnline, checkComparison, checkExplanation, checkReading, checkReview, checkRoute, quoted, unsupportedFigures } from './validate.mjs';
+import { checkOnline, pageText, checkComparison, checkExplanation, checkReading, checkReview, checkRoute, quoted, unsupportedFigures } from './validate.mjs';
 
 test('a quote must really be in the text', () => {
   assert.equal(quoted('starts 11 am', 'Halcyon Summit\nStarts  11 AM'), true);
@@ -79,18 +79,31 @@ test('a routed question must name a real fact', () => {
   assert.equal(checkRoute({ factId: 'f1', question: 'The answer is 15 January' }, list), null);
   assert.equal(checkRoute({ factId: null, question: null }, list), null);
 });
-test('online evidence needs a real link that opened; a verdict without one is not accepted', () => {
+test('online results: page-confirmed evidence, unconfirmed leads, and nothing without a reachable link', () => {
   const sources = [{ url: 'https://example.org/a', title: 'A', site: 'example.org' }, { url: 'https://example.org/b', title: 'B', site: 'example.org' }];
-  const ok = checkOnline({ text: 'SUPPORTED: Public sources give the same height. ([example.org](https://example.org/a))', sources }, { 'https://example.org/a': true });
-  assert.equal(ok.verdict, 'supported');
-  assert.equal(ok.sources.length, 1);
-  assert.equal(ok.unopened, 1);
-  assert.equal(ok.summary.includes('example.org'), false);
-  const none = checkOnline({ text: 'CONTRADICTED: Sources say otherwise.', sources: [] }, {});
+  const page = pageText('<html><head><style>p{}</style><script>var x="330 metres fake"</script></head><body><p>The tower is <b>330&nbsp;metres</b> tall today.</p></body></html>');
+  assert.equal(page, 'The tower is 330 metres tall today.');
+  const raw = { text: 'SUPPORTED: Public sources give the same height. ([example.org](https://example.org/a))', quotes: ['tower is 330 metres tall'], sources };
+  const proven = checkOnline(raw, { 'https://example.org/a': page, 'https://example.org/b': false });
+  assert.equal(proven.verdict, 'supported');
+  assert.equal(proven.grade, 'evidence');
+  assert.deepEqual(proven.sources.map((x) => x.grade), ['evidence']);
+  assert.equal(proven.sources[0].quote, 'tower is 330 metres tall');
+  assert.equal(proven.unopened, 1);
+  assert.equal(proven.summary.includes('example.org'), false);
+  // The page opened, but the quoted words are not on it: a lead, never evidence.
+  const lead = checkOnline({ ...raw, quotes: ['tower is 300 metres tall'] }, { 'https://example.org/a': page });
+  assert.equal(lead.grade, 'lead');
+  assert.equal(lead.sources[0].quote, null);
+  // A page that answered but whose text could not be read (true) is also only a lead.
+  assert.equal(checkOnline(raw, { 'https://example.org/a': true }).grade, 'lead');
+  // Words that exist only inside a script are not page text.
+  assert.equal(checkOnline({ ...raw, quotes: ['330 metres fake'] }, { 'https://example.org/a': page }).grade, 'lead');
+  const none = checkOnline({ text: 'CONTRADICTED: Sources say otherwise.', quotes: [], sources: [] }, {});
   assert.equal(none.verdict, 'not_found');
-  assert.equal(none.sources.length, 0);
+  assert.equal(none.grade, 'none');
   assert.match(none.note, /not accepted/);
   assert.equal(checkOnline({ text: 'SUPPORTED: yes', sources }, {}).verdict, 'not_found');
-  assert.equal(checkOnline({ text: 'NOT FOUND: internal policy.', sources }, { 'https://example.org/a': true }).sources.length, 0);
+  assert.equal(checkOnline({ text: 'NOT FOUND: internal policy.', sources }, { 'https://example.org/a': page }).sources.length, 0);
   assert.equal(checkOnline({ text: 'Probably true.', sources: [] }, {}).verdict, 'unclear');
 });

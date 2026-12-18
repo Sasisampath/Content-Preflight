@@ -28,6 +28,23 @@ const full = () => Boolean(caps && "gemini" in caps);
 // A deck or an image is held as a text document; show it under the name of the file the user added.
 const shown = (d) => String(d?.name ?? "").replace(/ \((?:slide text|Gemini reading)\)\.txt$/, "");
 const online = new Map(); // claim → what public sources say about it
+// Who really answered a "seeing" request. When Gemini is down OpenAI stands in, and every label says so.
+const by = (reply) => (reply.fallbackFor ? "OpenAI (" + reply.model + ") standing in, because Gemini did not answer" : "Gemini (" + reply.model + ")");
+let reopened = null; // what changed in the approved information, and how many reviewer decisions it reopened
+// Approved information changed: earlier reviewer decisions were made against something that is no
+// longer the reference, so they are withdrawn and everything is checked again.
+function approvedChanged(what) {
+  reopened = { what, decisions: (reopened?.decisions ?? 0) + reviewed.size };
+  reviewed.clear(); rewrites.clear(); recheck = null;
+}
+const otherReferences = () => documents.filter((d) => references.has(d.id) && d.id !== source);
+function singleSourceNotice(parent = view) {
+  const others = otherReferences();
+  if (!full() || !others.length || !source) return;
+  const box = element("p", "", parent, "studio-warning");
+  element("b", "Only one approved text source is used per review. ", box);
+  box.append("Using " + shown(documents.find((d) => d.id === source)) + ". " + others.map(shown).join(", ") + (others.length === 1 ? " was" : " were") + " added as a reference too, but " + (others.length === 1 ? "is" : "are") + " checked as content against it: " + (others.length === 1 ? "its facts are" : "their facts are") + " not used as approved. Change the source under “Authoritative document”, or run a second review.");
+}
 const readings = new Map(), // document id → what Gemini read from the original file
   notes = new Map(); // finding id → OpenAI's explanation of that finding
 const has = (provider) => Boolean(caps?.[provider]?.available);
@@ -167,6 +184,7 @@ function reset() {
   reviewLog = [];
   opinion = draft = suggestion = recheck = null; modelProblem = "";
   images = []; visualReference = ""; checks = { meaning: null, visual: null }; scanToken++; pending = false;
+  reopened = null;
   online.clear(); readings.clear(); notes.clear(); decks.clear(); references.clear(); reviewed.clear(); rewrites.clear();
   originals.clear();
   for (const task of pdfCache.values()) void task.destroy();
@@ -181,7 +199,7 @@ const isDeck = (file) => /\.pptx$/i.test(file.name);
 function describe(d) {
   const n = pages(d).length, deck = decks.get(d.id);
   if (deck) return "Slides · " + deck.slides + (deck.slides === 1 ? " slide" : " slides") + ", text only";
-  if (readings.has(d.id)) return "Image · read by Gemini";
+  if (readings.has(d.id)) return "Image · read by " + (readings.get(d.id).fallbackFor ? "OpenAI (fallback)" : "Gemini");
   return (d.type === "pdf" ? "PDF · " + n + (n === 1 ? " page" : " pages") : (d.type === "html" ? "Web page · " : "Text · ") + n + (n === 1 ? " section" : " sections")) + (["ok", "partial"].includes(d.ingestion.status) ? "" : " · " + d.ingestion.status.replaceAll("_", " "));
 }
 function setup() {
@@ -204,9 +222,9 @@ function setup() {
     drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); run(() => receive([...e.dataTransfer.files], role)); };
   };
   const kinds = "PDF, PowerPoint, HTML, plain text" + (has("gemini") ? ", PNG, JPEG, WebP" : "");
-  zone(full() ? "2 · Content to check" : "Drop PDF, PowerPoint, HTML or plain-text files here", full() ? "Drafts, decks, web pages, posters, images. " + kinds + "." : "", "content", "drop");
+  zone(full() ? "2 · Content to check" : "Drop PDF, PowerPoint, HTML or plain-text files here", full() ? "Drafts, decks, pages, posters. " + kinds + "." : "", "content", "drop");
   if (full()) {
-    zone("1 · Approved references", "What is correct by definition: a fact sheet, brief or policy, and an approved image if looks matter. " + kinds + ".", "reference", "drop drop-ref");
+    zone("1 · Approved references", "The fact sheet or policy that is correct, and an approved image. " + kinds + ".", "reference", "drop drop-ref");
     if (documents.length || images.length) {
       const shelf = element("div", "", view, "studio-shelf");
       const column = (title, empty, entries) => {
@@ -217,6 +235,7 @@ function setup() {
       };
       column("Approved references", "None yet. Without one, nothing can be verified.", [...documents.filter((d) => references.has(d.id) || d.id === source).map((d) => [shown(d), describe(d)]), ...images.filter((i) => i.role === "reference").map((i) => [i.file.name, "Image · approved look"])]);
       column("Content to check", "None yet.", [...documents.filter((d) => !references.has(d.id) && d.id !== source).map((d) => [shown(d), describe(d)]), ...images.filter((i) => i.role === "content").map((i) => [i.file.name, "Image"])]);
+      singleSourceNotice();
       const row = actions();
       button("Continue", onboard, row, true);
       button("Start again", () => { reset(); setup(); }, row);
@@ -257,7 +276,9 @@ async function readDeck(file) {
     if (listed.length) order = listed;
   }
   if (!order.length) throw Error("no slides were found in this .pptx");
-  const slides = order.map((name) => [...xml(name).getElementsByTagName("a:p")].map((paragraph) => [...paragraph.getElementsByTagName("a:t")].map((run) => run.textContent).join("").trim()).filter(Boolean));
+  // A paragraph is a row of runs; a line break inside it (a:br) is a space, not nothing.
+  const words = (paragraph) => [...paragraph.children].map((node) => (node.localName === "br" ? " " : [...node.getElementsByTagName("a:t")].map((run) => run.textContent).join(""))).join("").replace(/\s+/g, " ").trim();
+  const slides = order.map((name) => [...xml(name).getElementsByTagName("a:p")].map(words).filter(Boolean));
   const text = slides.map((lines, index) => "# Slide " + (index + 1) + "\n" + lines.join("\n")).join("\n\n") + "\n";
   return { text, slides: slides.length, pictures, empty: slides.filter((lines) => !lines.length).length };
 }
@@ -459,7 +480,7 @@ function preview(d, excerpt = "", page = 1, drawPage = true) {
   if (readings.has(d.id)) {
     const reading = readings.get(d.id);
     const label = document.createElement("p");
-    label.textContent = "Original " + (isImage(file) ? "image" : "scan") + " · text below read by Gemini (" + reading.model + ")";
+    label.textContent = "Original " + (isImage(file) ? "image" : "scan") + " · text below read by " + by(reading);
     if (isImage(file)) {
       const picture = document.createElement("img");
       picture.alt = "Original image of " + file.name;
@@ -534,8 +555,9 @@ function onboard() {
   select.onchange = () => {
     source = select.value;
     facts = source ? engine.extractApprovedFacts(documents.find(d=>d.id===source),{asOf}) : [];
-    factIndex=mode==="sample"?0:"all";changed=[];onboard();
+    factIndex=mode==="sample"?0:"all";changed=[];approvedChanged("the approved source");onboard();
   };
+  singleSourceNotice();
   if (full() && images.length) {
     const label = element("label", "Approved visual reference"), choice = element("select", "", label);
     element("option", "None · do not compare images", choice).value = "";
@@ -545,6 +567,7 @@ function onboard() {
       visualReference = choice.value;
       // The chosen image is the approved look; every other image is content to check.
       for (const image of images) { image.role = image.id === visualReference ? "reference" : "content"; image.comparison = null; }
+      approvedChanged("the approved visual reference");
       onboard();
     };
   }
@@ -581,7 +604,7 @@ function onboard() {
       picture.alt = "";
       picture.src = URL.createObjectURL(image.file);
       picture.onload = () => URL.revokeObjectURL(picture.src);
-      element("figcaption", image.file.name + " · " + (image.role === "reference" ? "approved visual reference" : image.docId ? "read by Gemini in " + seconds(readings.get(image.docId).ms) : image.readError ? "not read: " + image.readError : "image to check"), figure);
+      element("figcaption", image.file.name + " · " + (image.role === "reference" ? "approved visual reference" : image.docId ? "read by " + (readings.get(image.docId).fallbackFor ? "OpenAI (fallback)" : "Gemini") + " in " + seconds(readings.get(image.docId).ms) : image.readError ? "not read: " + image.readError : "image to check"), figure);
     }
   }
   button("Add documents", setup);
@@ -593,9 +616,9 @@ function onboard() {
     if (deck) element("p", "Slide text taken from " + deck.slides + (deck.slides === 1 ? " slide" : " slides") + " of the .pptx, one section per slide. Not analysed: " + (deck.pictures ? deck.pictures + (deck.pictures === 1 ? " picture" : " pictures") + ", " : "") + "charts, layout and speaker notes." + (deck.empty ? " " + deck.empty + (deck.empty === 1 ? " slide has" : " slides have") + " no text." : ""), detail, "studio-source");
     const reading = readings.get(doc.id);
     if (reading) {
-      element("p", "Read by Gemini (" + reading.model + ") in " + seconds(reading.ms) + ". Gemini only transcribes: whether any of this is correct is decided by the engine when you scan.", detail, "studio-source");
+      element("p", "Read by " + by(reading) + " in " + seconds(reading.ms) + ". This is a transcription only: whether any of it is correct is decided by the engine when you scan.", detail, "studio-source");
       if (reading.claims.length) {
-        element("small", "Claims Gemini pointed out, each quoted from its own transcription", detail);
+        element("small", "Claims pointed out by the reader, each quoted from its own transcription", detail);
         const list = element("ul", "", detail, "studio-claims");
         for (const claim of reading.claims) element("li", claim.subject + " · " + claim.category + " · " + claim.value + " · “" + claim.quote + "”", list);
       }
@@ -655,6 +678,7 @@ async function scan(before) {
     throw Error("The engine returned an incomplete scan.");
   const fewer = had !== null && issueCount(data.findings) < had; // a correction really removed a finding
   changed=before ? data.findings.filter(f=>before.get(f.id)!==f.status) : [];
+  changedFrom = before ?? null; changedFresh = true;
   opinion = draft = suggestion = null; modelProblem = ""; notes.clear();
   // In the full app the two model checks are about to start; show them as running from the first frame.
   checks = full() ? { meaning: { state: "running", since: Date.now(), text: "Starting the meaning review" }, visual: { state: "running", since: Date.now(), text: "Starting the visual comparison" } } : { meaning: null, visual: null };
@@ -666,6 +690,21 @@ async function scan(before) {
 }
 // The meaning review and the visual comparison start by themselves after the rules, and do not
 // hold the screen: findings appear as each finishes, and a failure is shown with a retry.
+// What an approved-fact change did, kept on screen through every later redraw of the same scan.
+let changedFrom = null, changedFresh = false;
+function changes() {
+  const impact = view.querySelector(".impact-branches");
+  if (!changedFrom || !impact) return;
+  const updates = element("section", "", view);
+  impact.after(updates);
+  element("h4", changed.length + " findings changed status", updates);
+  for (const finding of changed) {
+    const row = element("p", shown(documents.find((d) => d.id === finding.documentId)) + " · " + finding.location + " · " + changedFrom.get(finding.id) + " → " + finding.status, updates);
+    row.dataset.changedFinding = finding.id;
+    if (changedFresh && !matchMedia("(prefers-reduced-motion: reduce)").matches) row.animate([{ backgroundColor: "#7954e844" }, { backgroundColor: "transparent" }], 500);
+  }
+  changedFresh = false;
+}
 function redraw() {
   if (screen !== "results" || !result) return;
   const body = dialog.querySelector(".studio-body"), y = [body?.scrollTop ?? 0, dialog.scrollTop];
@@ -733,11 +772,34 @@ function openItems(findings) {
   const rules = findings.filter((f) => ["conflict", "outdated"].includes(f.status));
   const meaning = (opinion?.kept ?? []).filter((item) => item.relation !== "agrees" && !reviewed.has(meaningKey(item)));
   const visual = images.flatMap((image) => (image.role === "content" ? image.comparison?.differences ?? [] : []).map((difference, index) => ({ image, difference, index }))).filter((entry) => !reviewed.has("v|" + entry.image.id + "|" + entry.index));
-  const unread = images.filter((i) => i.role === "content" && i.readError), unreadable = documents.filter((d) => !["ok", "partial"].includes(d.ingestion.status));
-  const failed = ["meaning", "visual"].filter((name) => checks[name]?.state === "failed");
+  const pictures = images.filter((i) => i.role === "content"), unread = pictures.filter((i) => i.readError), unreadable = documents.filter((d) => !["ok", "partial"].includes(d.ingestion.status));
   const running = ["meaning", "visual"].filter((name) => checks[name]?.state === "running");
-  const off = [source && !has("openai") ? "meaning" : "", images.some((i) => i.role === "content") && visualReference && !has("gemini") ? "visual" : ""].filter(Boolean);
-  return { rules, meaning, visual, unread, unreadable, failed, running, off, open: rules.length + meaning.length + visual.length };
+  const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+  // Everything relevant that did not happen. While this list is not empty the verdict cannot be a pass.
+  const gaps = [];
+  if (!source) gaps.push("there is no approved text reference, so no wording or fact was checked");
+  else if (!facts.length && checks.meaning?.state !== "done") gaps.push("no fact or wording was verified: the approved source states no checkable fact and the meaning review did not run");
+  if (checks.meaning?.state === "failed") gaps.push("the meaning review did not finish (" + checks.meaning.error + ")");
+  if (source && !has("openai")) gaps.push("meaning was not checked: " + (caps.openai?.problem || "OpenAI is off"));
+  if (opinion && opinion.candidates.length >= 60) gaps.push("only the first 60 statements were read for meaning");
+  if (checks.visual?.state === "failed") gaps.push(plural(pictures.filter((i) => i.compareError).length, "image was", "images were") + " not compared (" + checks.visual.error + ")");
+  if (pictures.length && !visualReference) gaps.push(plural(pictures.length, "image was", "images were") + " not compared with an approved image: none was chosen");
+  if (pictures.length && visualReference && !has("gemini")) gaps.push("images were not compared: " + (caps.gemini?.problem || "Gemini is off"));
+  if (unread.length) gaps.push(plural(unread.length, "image", "images") + " could not be read, so the words in " + (unread.length === 1 ? "it were" : "them were") + " not checked: " + unread.map((i) => i.file.name).join(", "));
+  if (unreadable.length) gaps.push(plural(unreadable.length, "document", "documents") + " could not be read and " + (unreadable.length === 1 ? "was" : "were") + " not checked: " + unreadable.map((d) => shown(d) + " (" + d.ingestion.status.replaceAll("_", " ") + ")").join(", "));
+  const unseen = [...decks.values()].reduce((sum, deck) => sum + deck.pictures, 0);
+  if (unseen) gaps.push(plural(unseen, "picture", "pictures") + " inside slide decks " + (unseen === 1 ? "was" : "were") + " not analysed");
+  if (otherReferences().length) gaps.push(plural(otherReferences().length, "extra reference was", "extra references were") + " checked as content, not used as an approved source");
+  const fallbacks = [...readings.values(), ...images.map((i) => i.comparison).filter(Boolean)].filter((reply) => reply.fallbackFor).length;
+  return { rules, meaning, visual, unread, unreadable, running, gaps, fallbacks, open: rules.length + meaning.length + visual.length };
+}
+// One place decides the verdict, for the panel, for Pip and for the exported report.
+function verdictOf(items) {
+  if (items.running.length) return ["running", "Checks are still running"];
+  const gaps = items.gaps.length ? " · " + items.gaps.length + (items.gaps.length === 1 ? " check incomplete" : " checks incomplete") : "";
+  if (items.open) return ["open", "Not ready to publish · " + items.open + " open " + (items.open === 1 ? "item" : "items") + gaps];
+  if (items.gaps.length) return ["unconfirmed", "Not confirmed" + gaps];
+  return ["ready", "No open items · every check that applies has run"];
 }
 function meaningKey(item) {
   const statement = opinion?.candidates.find((entry) => entry.id === item.statementId);
@@ -748,36 +810,29 @@ function settle(items) {
   if (items.running.length) return state(items.running.includes("meaning") ? "reviewing" : "reading", (rules ? rules + " rule " + (rules === 1 ? "finding" : "findings") + " so far. " : source ? "The rules found nothing. " : "") + checks[items.running[0]].text + "…");
   if (rules) return state("conflict", rules + " findings need review." + (ai ? " " + ai + " AI " + (ai === 1 ? "finding also needs" : "findings also need") + " a person." : ""));
   if (ai) return state("approval", (source ? "No rule findings. " : "") + ai + " AI " + (ai === 1 ? "finding needs" : "findings need") + " a person's review before publishing.");
-  if (items.failed.length || items.unread.length) return state("insufficient_evidence", "A check did not finish. Retry it below; nothing else is affected.");
-  if (items.off.length || !checks.meaning && !checks.visual) return state("idle", "Scan complete. Inspect the evidence or verify an answer.");
+  if (items.gaps.length) return state("insufficient_evidence", "Nothing open, but " + (items.gaps.length === 1 ? "one check is" : items.gaps.length + " checks are") + " incomplete. This is not a pass.");
   return state("verified", "No open items. Every check that applies has run.");
 }
 function readiness(items) {
-  const verdict = items.running.length ? ["running", "Checks are still running"] : items.open ? ["open", "Not ready to publish · " + items.open + " open " + (items.open === 1 ? "item" : "items")] : items.failed.length || items.unread.length ? ["unconfirmed", "Not confirmed · a check did not finish"] : items.off.length ? ["unconfirmed", "No rule findings · " + items.off.join(" and ") + " not checked"] : ["ready", "No open items · every check that applies has run"];
+  const verdict = verdictOf(items);
   const box = element("div", "", view, "studio-ready");
   box.dataset.verdict = verdict[0];
   element("small", "Publication readiness", box);
   element("h4", verdict[1], box);
+  const line = (status, name, text) => { const entry = element("p", "", box); entry.dataset.check = status; element("b", name, entry); return element("span", text, entry); };
   const row = (name, check, count, done, noun) => {
-    const line = element("p", "", box), status = !check ? "waiting" : check.state;
-    line.dataset.check = status;
-    element("b", name, line);
-    const text = element("span", "", line);
-    if (status === "running") { text.textContent = check.text + " · "; const clock = element("span", "0 s", text); clock.dataset.since = check.since; }
-    else text.textContent = status === "off" ? "Not run: " + check.why + "." : status === "failed" ? "Did not finish: " + check.error : status === "waiting" ? "Starting…" : count ? count + " " + noun + (count === 1 ? "" : "s") + " open · " + (name === "Fixed rules" ? "correct or approve below" : "each needs a person's review") : done;
+    const status = !check ? "waiting" : check.state;
+    const text = line(status, name, "");
+    if (status === "running") { text.textContent = check.text + " · "; element("span", "0 s", text).dataset.since = check.since; }
+    else text.textContent = status === "off" ? "Not run: " + check.why + "." : status === "failed" ? "Did not finish: " + check.error : status === "waiting" ? "Starting…" : count ? count + " " + noun + (count === 1 ? "" : "s") + " open" : done;
   };
-  row("Fixed rules", !source ? { state: "off", why: "there is no approved text reference" } : !facts.length ? { state: "off", why: "the approved source states no price, date, time, limit, feature or response time" } : { state: "done" }, items.rules.length, facts.length ? result.findings.filter((f) => f.status === "verified").length + " statements verified against " + facts.length + " approved facts, none in conflict." : "Nothing to verify: the approved source states no checkable fact.", "finding");
+  row("Fixed rules", !source ? { state: "off", why: "there is no approved text reference" } : !facts.length ? { state: "off", why: "the approved source states no price, date, time, limit, feature or response time" } : { state: "done" }, items.rules.length, result.findings.filter((f) => f.status === "verified").length + " statements verified against " + facts.length + " approved facts.", "finding");
   row("Meaning · OpenAI", checks.meaning, items.meaning.length, opinion ? "Read " + opinion.candidates.length + " statements; nothing open." : "", "AI finding");
-  row("Visual · Gemini", checks.visual, items.visual.length, "Compared " + images.filter((i) => i.comparison).length + " images; nothing open.", "AI finding");
-  for (const image of items.unread) {
-    const line = element("p", "", box);
-    line.dataset.check = "failed";
-    element("b", "Not read", line);
-    element("span", image.file.name + ": " + image.readError, line);
-  }
+  row("Visual · Gemini", checks.visual, items.visual.length, "Compared " + images.filter((i) => i.comparison).length + (images.filter((i) => i.comparison).length === 1 ? " image" : " images") + "; nothing open.", "AI finding");
+  for (const gap of items.gaps) line("gap", "Not checked", gap.charAt(0).toUpperCase() + gap.slice(1) + ".");
   if (items.unread.length) button("Retry reading " + (items.unread.length === 1 ? "the image" : "the images"), scan, box);
-  for (const d of items.unreadable) { const line = element("p", "", box); line.dataset.check = "off"; element("b", "Not checked", line); element("span", d.name + ": " + d.ingestion.status.replaceAll("_", " ") + ".", line); }
-  if (decks.size) { const line = element("p", "", box); line.dataset.check = "off"; element("b", "Not analysed", line); element("span", "Pictures, charts and layout inside slide decks.", line); }
+  if (items.fallbacks) line("note", "Fallback used", "Gemini did not answer " + (items.fallbacks === 1 ? "one request" : items.fallbacks + " requests") + "; OpenAI did that work instead and each result is labelled.");
+  if (reopened) line("note", "Re-verified", "You changed " + reopened.what + ". Every check ran again" + (reopened.decisions ? ", and " + reopened.decisions + (reopened.decisions === 1 ? " earlier reviewer decision was" : " earlier reviewer decisions were") + " withdrawn" : "") + ".");
 }
 const severity=["conflict","outdated","insufficient_evidence","verified","historical"];
 // When a flagged value also appears, correctly, for a different event or plan, say why
@@ -845,15 +900,23 @@ function onlineEvidence(parent, claim) {
   const box = element("div", "", parent, "studio-online");
   box.dataset.online = found.failed ? "failed" : found.verdict;
   if (found.failed) { element("small", "Online evidence · the search did not finish: " + found.failed, box); button("Try again", () => { online.delete(claim); results(); }, box); return; }
-  const verdict = { supported: "public sources say the same", contradicted: "public sources say something different", not_found: "no usable public source found", unclear: "the search gave no clear answer" }[found.verdict];
-  element("small", "Online evidence · " + verdict + " · OpenAI web search (" + found.model + ") in " + seconds(found.ms), box);
-  if (found.summary) element("p", found.summary, box);
+  const says = { supported: "say the same", contradicted: "say something different" }[found.verdict];
+  const heading = found.grade === "evidence" ? "Online evidence · page text confirmed · public sources " + says
+    : found.grade === "lead" ? "Online research lead · not confirmed · the search suggests public sources " + says
+    : found.verdict === "not_found" ? "Online check · no usable public source found" : "Online check · the search gave no clear answer";
+  box.dataset.grade = found.grade;
+  element("small", heading + " · OpenAI web search (" + found.model + ") in " + seconds(found.ms), box);
+  if (found.summary) element("p", (found.grade === "lead" ? "The search's own summary, not checked against any page: " : "") + found.summary, box);
   if (found.note) element("p", found.note, box);
   for (const source of found.sources) {
-    const link = element("a", source.title + " · " + source.site, box);
+    const entry = element("div", "", box, "studio-source-link");
+    entry.dataset.grade = source.grade;
+    element("small", source.grade === "evidence" ? "Evidence · this app fetched the page and found these words on it" : "Lead only · the page opened, but this app did not find the quoted words on it. Read it yourself.", entry);
+    if (source.quote) element("blockquote", "“" + source.quote + "”", entry);
+    const link = element("a", source.title + " · " + source.site, entry);
     link.href = source.url; link.target = "_blank"; link.rel = "noopener noreferrer";
   }
-  element("p", (found.sources.length ? "Each link was returned by the search and opened by this app before being listed. " : "") + (found.unopened ? found.unopened + " cited " + (found.unopened === 1 ? "link" : "links") + " could not be opened and " + (found.unopened === 1 ? "is" : "are") + " not shown. " : "") + "Online sources never change a finding or an approved fact. If they disagree with your approved source, that is for a person to look into.", box, "studio-source");
+  element("p", (found.unopened ? found.unopened + " cited " + (found.unopened === 1 ? "link" : "links") + " could not be opened and " + (found.unopened === 1 ? "is" : "are") + " not shown. " : "") + "Online results never change a finding or an approved fact.", box, "studio-source");
 }
 const place = (d, page) => (d?.type === "pdf" ? "Page " + page : d?.pages[page - 1]?.label || "Section " + page);
 function quote(parent, text, part) {
@@ -867,7 +930,7 @@ function meaningSection() {
   const box = element("section", "", view, "studio-opinion");
   box.id = "ai-meaning";
   element("h4", "AI findings · meaning and wording", box);
-  element("p", "The rules compare exact values. Whether a sentence changes what the approved source means is a judgement, made here by OpenAI and settled by a person. Nothing in this section changes a rule finding.", box, "studio-source");
+  element("p", "A model's judgement on wording, for a person to settle. It changes no rule finding.", box, "studio-source");
   if (check.state === "running") { const line = element("p", check.text + " · ", box); element("span", "0 s", line).dataset.since = check.since; return; }
   if (check.state === "failed") {
     element("p", "The meaning review did not finish: " + check.error + ". The rule findings are unaffected, and this check counts as not done.", box);
@@ -934,7 +997,7 @@ function meaningSection() {
   }
   const agreeing = opinion.kept.length - reports.length;
   if (!reports.length) element("p", "OpenAI found no statement that changes or contradicts the approved meaning.", box);
-  if (opinion.model && opinion.candidates.length) element("p", "Reported by OpenAI (" + opinion.model + ") in " + seconds(opinion.ms) + " after reading " + opinion.candidates.length + " statements. " + (agreeing ? agreeing + (agreeing === 1 ? " other statement restates" : " other statements restate") + " the source in different words. " : "") + "The highlighted words were found word for word in the documents by this app. " + (opinion.discarded.length ? opinion.discarded.length + (opinion.discarded.length === 1 ? " report was" : " reports were") + " discarded because a quote or figure was not in the documents. " : "") + "A model can miss a change or report a harmless one.", box, "studio-source");
+  if (opinion.model && opinion.candidates.length) element("p", "OpenAI (" + opinion.model + ") read " + opinion.candidates.length + " statements in " + seconds(opinion.ms) + ". Highlighted words were found word for word in the documents by this app. " + (agreeing ? agreeing + " other " + (agreeing === 1 ? "statement restates" : "statements restate") + " the source. " : "") + (opinion.discarded.length ? opinion.discarded.length + (opinion.discarded.length === 1 ? " report was" : " reports were") + " discarded for a quote or figure that was not in the documents. " : "") + "A model can miss a change or report a harmless one.", box, "studio-source");
 }
 function visualSection() {
   const check = checks.visual, look = images.find((i) => i.id === visualReference);
@@ -942,7 +1005,7 @@ function visualSection() {
   const box = element("section", "", view, "studio-opinion");
   box.id = "ai-visual";
   element("h4", "AI findings · visual comparison", box);
-  element("p", "The rules read text and cannot compare pictures. Gemini looked at each image beside the approved reference. Every difference shows the two regions cut from your own files, and a person decides whether it matters.", box, "studio-source");
+  element("p", "Each difference shows the two regions cut from your own files. A person decides whether it matters.", box, "studio-source");
   if (check.state === "running") { const line = element("p", check.text + " · ", box); element("span", "0 s", line).dataset.since = check.since; }
   for (const image of images.filter((i) => i.role === "content")) {
     if (image.compareError) {
@@ -952,7 +1015,7 @@ function visualSection() {
     }
     const v = image.comparison;
     if (!v) continue;
-    element("p", image.file.name + " against " + look.file.name + " · Gemini (" + v.model + ") in " + seconds(v.ms) + (v.tried?.length ? ", after " + v.tried.length + " busy " + (v.tried.length === 1 ? "model" : "models") : "") + (v.comparable ? "" : " · Gemini could not treat these as two versions of one design: " + v.notes), box, "studio-source");
+    element("p", image.file.name + " against " + look.file.name + " · " + by(v) + " in " + seconds(v.ms) + (v.tried?.length && !v.fallbackFor ? ", after " + v.tried.length + " busy " + (v.tried.length === 1 ? "model" : "models") : "") + (v.comparable ? "" : " · Gemini could not treat these as two versions of one design: " + v.notes), box, "studio-source");
     const pair = element("div", "", box, "studio-pair"), sheets = {};
     const ready = [["reference", look.file], ["candidate", image.file]].map(([side, file]) => new Promise((done) => {
       const figure = element("figure", "", pair), sheet = element("canvas", "", figure), picture = new Image();
@@ -1012,7 +1075,7 @@ function visualSection() {
         results();
       }, row);
     });
-    if (!v.differences.length && v.comparable) element("p", "Gemini saw no difference from the approved reference.", box);
+    if (!v.differences.length && v.comparable) element("p", "No difference from the approved reference was reported.", box);
     if (v.differences.length) element("p", "An image cannot be corrected here. Replace the file and scan again, or accept each difference.", box, "studio-source");
   }
 }
@@ -1039,11 +1102,12 @@ function footer(row = actions()) {
 function report(findings) {
   const items = full() ? openItems(findings) : null;
   return { facts, result, reviewLog, question, verification, ...(items ? {
-    readiness: { openItems: items.open, ruleFindings: items.rules.length, aiMeaningFindingsOpen: items.meaning.length, aiVisualFindingsOpen: items.visual.length, checksNotFinished: items.failed, checksOff: items.off, imagesNotRead: items.unread.map((i) => i.file.name), documentsNotChecked: items.unreadable.map((d) => d.name) },
+    readiness: { verdict: verdictOf(items)[1], readyToPublish: verdictOf(items)[0] === "ready", openItems: items.open, ruleFindings: items.rules.length, aiMeaningFindingsOpen: items.meaning.length, aiVisualFindingsOpen: items.visual.length, notChecked: items.gaps, fallbackAnswers: items.fallbacks, approvedInformationChanged: reopened },
     models: { roles: caps, geminiReadings: [...readings].map(([documentId, r]) => ({ documentId, model: r.model, ms: r.ms, claims: r.claims, dropped: r.dropped })), openaiMeaningReview: opinion && { model: opinion.model, statementsRead: opinion.candidates.length, findings: opinion.kept.map((item) => ({ ...item, reviewerDecision: reviewed.get(meaningKey(item)) ?? "open" })), discarded: opinion.discarded }, geminiVisualComparisons: images.filter((i) => i.comparison).map((i) => ({ image: i.file.name, reference: images.find((x) => x.id === i.comparedWith)?.file.name, model: i.comparison.model, differences: i.comparison.differences.map((d, index) => ({ ...d, reviewerDecision: reviewed.get("v|" + i.id + "|" + index) ?? "open" })) })), slideDecks: [...decks].map(([documentId, d]) => ({ documentId, slides: d.slides, picturesNotAnalysed: d.pictures })), openaiExplanations: [...notes].map(([findingId, n]) => ({ findingId, ...n })), openaiReply: draft },
   } : {}) };
 }
-function results() {
+function results() { drawResults(); changes(); }
+function drawResults() {
   screen = "results";
   clear();
   const findings = result.findings,
@@ -1092,16 +1156,8 @@ function results() {
       const original=engine.extractApprovedFacts(documents.find(d=>d.id===source),{asOf}).find(f=>f.id===growth.id);
       factIndex=facts.indexOf(growth);
       facts[factIndex]=engine.createFact({...growth,value:price.valueAsNumber,evidence:original?.value===price.valueAsNumber ? original.evidence : null});
+      approvedChanged("an approved fact");
       await scan(before);
-      const impact=view.querySelector(".impact-branches");
-      const updates=element("section","",view);
-      impact.after(updates);
-      element("h4",changed.length+" findings changed status",updates);
-      for(const finding of changed){
-        const row=element("p",documents.find(d=>d.id===finding.documentId).name+" · "+finding.location+" · "+before.get(finding.id)+" → "+finding.status,updates);
-        row.dataset.changedFinding=finding.id;
-        if(!matchMedia("(prefers-reduced-motion: reduce)").matches)row.animate([{backgroundColor:"#7954e844"},{backgroundColor:"transparent"}],500);
-      }
     });
   }
   const associated = every ? findings : findings.filter(f=>f.factId===activeFact?.id || !f.factId);
@@ -1211,6 +1267,7 @@ function results() {
             if(f.documentId===source){
               const extracted=engine.extractApprovedFacts(documents.find(d=>d.id===source),{asOf});
               facts=facts.map(fact=>extracted.find(e=>e.id===fact.id && e.value===fact.value) ?? fact);
+              approvedChanged("the approved source document");
             }
             reviewLog.push({
               finding: f,

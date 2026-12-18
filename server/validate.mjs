@@ -98,17 +98,32 @@ export function checkRoute(raw, facts) {
   return { factId: fact.id, question };
 }
 
+/** Visible text of a fetched web page, for checking that quoted words are really on it. */
+export function pageText(html) {
+  return squash(String(html ?? '').replace(/<(script|style|noscript|template)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;|&#34;/g, '"').replace(/&#39;|&apos;|&rsquo;|&lsquo;/g, "'").replace(/&ndash;|&mdash;/g, '-').replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code))));
+}
+
 /**
- * Online evidence. A verdict counts only when the search returned at least one real link that this
- * server could open; otherwise it is "not found". Links and sentences are not invented or repaired.
+ * Online results come in two grades, and they are never mixed up:
+ *   "evidence" — this server fetched the page and found the quoted words in its text;
+ *   "lead"     — the search returned a real, reachable link, but the page content was not confirmed.
+ * A verdict with no reachable link at all is not accepted. Nothing is invented or repaired.
+ * `pages` maps each source URL to the text this server fetched from it (or null if it could not).
  */
-export function checkOnline(raw, opened) {
+export function checkOnline(raw, pages) {
   const text = squash(raw?.text).replace(/\(\[[^\]]*\]\([^)]*\)\)|\[[^\]]*\]\([^)]*\)/g, '').replace(/\s+([.,;])/g, '$1').trim();
   const label = /^(SUPPORTED|CONTRADICTED|NOT FOUND)\s*[:.\-–—]?\s*/i.exec(text);
-  const sources = (Array.isArray(raw?.sources) ? raw.sources : []).map((source) => ({ ...source, opened: Boolean(opened?.[source.url]) }));
-  const usable = sources.filter((source) => source.opened);
+  const quotes = (Array.isArray(raw?.quotes) ? raw.quotes : []).map(squash).filter((quote) => quote.split(' ').length >= 3);
+  const reachable = (Array.isArray(raw?.sources) ? raw.sources : []).filter((source) => pages && Object.hasOwn(pages, source.url) && pages[source.url] !== false);
+  const sources = reachable.map((source) => {
+    const content = typeof pages[source.url] === 'string' ? pages[source.url] : '';
+    const quote = quotes.find((candidate) => quoted(candidate, content)) ?? null;
+    return { url: source.url, title: source.title, site: source.site, grade: quote ? 'evidence' : 'lead', quote: quote ? quote.split(' ').slice(0, 15).join(' ') : null };
+  });
   let verdict = !label ? 'unclear' : label[1].toUpperCase() === 'SUPPORTED' ? 'supported' : label[1].toUpperCase() === 'CONTRADICTED' ? 'contradicted' : 'not_found';
   let note = null;
-  if ((verdict === 'supported' || verdict === 'contradicted') && !usable.length) { note = 'The search gave a verdict but no link that could be opened, so it is not accepted.'; verdict = 'not_found'; }
-  return { verdict, summary: verdict === 'not_found' && note ? '' : label ? text.slice(label[0].length) : text, sources: verdict === 'not_found' ? [] : usable, unopened: sources.length - usable.length, note };
+  if ((verdict === 'supported' || verdict === 'contradicted') && !sources.length) { note = 'The search gave a verdict but no link that could be opened, so it is not accepted.'; verdict = 'not_found'; }
+  const grade = verdict === 'not_found' || verdict === 'unclear' ? 'none' : sources.some((source) => source.grade === 'evidence') ? 'evidence' : 'lead';
+  return { verdict, grade, summary: verdict === 'not_found' && note ? '' : label ? text.slice(label[0].length) : text, sources: verdict === 'not_found' ? [] : sources, unopened: (raw?.sources?.length ?? 0) - reachable.length, note };
 }
