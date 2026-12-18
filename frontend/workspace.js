@@ -16,7 +16,18 @@ const originals = new Map(),
 // Optional model help, offered only when the local server reports a configured provider.
 // Gemini reads images and scans. OpenAI reviews wording and explains. The engine alone
 // decides what is verified, and nothing a model returns changes a finding.
-let caps, opinion = null, draft = null, suggestion = null, modelProblem = "", visualCheck = null;
+let caps, opinion = null, draft = null, suggestion = null, modelProblem = "";
+// One review holds text documents (checked by the engine) and images (seen by Gemini).
+let images = [], visualReference = "", checks = { meaning: null, visual: null }, scanToken = 0, pending = false, screen = "", pip3d = null, recheck = null;
+const decks = new Map(), // document id → what was and was not taken from a .pptx
+  references = new Set(), // document ids added as approved references
+  reviewed = new Map(), // AI finding → the reviewer's decision
+  rewrites = new Map(); // AI finding → OpenAI's suggested wording
+// True when the local server is running, so the full product (models, readiness, images) is available.
+const full = () => Boolean(caps && "gemini" in caps);
+// A deck or an image is held as a text document; show it under the name of the file the user added.
+const shown = (d) => String(d?.name ?? "").replace(/ \((?:slide text|Gemini reading)\)\.txt$/, "");
+const online = new Map(); // claim → what public sources say about it
 const readings = new Map(), // document id → what Gemini read from the original file
   notes = new Map(); // finding id → OpenAI's explanation of that finding
 const has = (provider) => Boolean(caps?.[provider]?.available);
@@ -31,7 +42,8 @@ async function capabilities() {
   return caps;
 }
 async function model(name, payload) {
-  const response = await fetch("api/" + name, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+  // The server bounds each provider call; this is the outer limit, so a stuck request can never hold the app.
+  const response = await fetch("api/" + name, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(170000) }).catch((error) => { throw Error(error.name === "TimeoutError" ? "the request took too long and was stopped" : "the local server could not be reached"); });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw Error(data.error || "The model request failed (" + response.status + ").");
   return data;
@@ -84,9 +96,33 @@ function element(tag, text = "", parent = view, cls = "") {
   parent.append(e);
   return e;
 }
+// Pip, the original 3D mascot, mirrors the workspace state. Each state below is set by a real event:
+// a file arriving, a request in flight, an engine result, a reviewer's decision.
+const PIP_STATE = { idle: "idle", receive: "scanning", reading: "scanning", inspect: "scanning", reviewing: "inspecting", evidence: "inspecting", conflict: "contradiction", outdated: "contradiction", approval: "awaiting", verified: "verified", insufficient_evidence: "insufficient", historical: "idle" };
 function state(mode, message) {
   dialog.dataset.state = mode;
   dialog.querySelector("#guide").textContent = message;
+  pip3d?.setState(PIP_STATE[mode] ?? "idle");
+}
+function celebrate() {
+  if (!pip3d) return;
+  pip3d.setState("corrected");
+  setTimeout(() => pip3d?.setState(PIP_STATE[dialog.dataset.state] ?? "idle"), 2200);
+}
+async function mountOriginalPip() {
+  if (dialog.dataset.pip) return;
+  dialog.dataset.pip = "fallback"; // the small CSS shape stays unless the 3D mascot really starts
+  try {
+    const probe = document.createElement("canvas"), gl = probe.getContext("webgl2") || probe.getContext("webgl");
+    if (!gl) return;
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    const { mountPip } = await import("./pip/pip-mascot.js");
+    const stage = document.createElement("span");
+    stage.className = "pip-stage";
+    dialog.querySelector(".pip").before(stage);
+    pip3d = mountPip(stage, { state: screen === "setup" ? "tracking" : PIP_STATE[dialog.dataset.state] ?? "idle" });
+    dialog.dataset.pip = "original";
+  } catch { pip3d = null; }
 }
 function clear() {
   view.replaceChildren();
@@ -111,6 +147,7 @@ async function run(action) {
   } finally {
     busy = false;
     view.inert = false;
+    if (pending) { pending = false; redraw(); }
   }
 }
 async function api() {
@@ -128,8 +165,9 @@ function reset() {
   question = "";
   result = verification = undefined;
   reviewLog = [];
-  opinion = draft = suggestion = visualCheck = null; modelProblem = "";
-  readings.clear(); notes.clear();
+  opinion = draft = suggestion = recheck = null; modelProblem = "";
+  images = []; visualReference = ""; checks = { meaning: null, visual: null }; scanToken++; pending = false;
+  online.clear(); readings.clear(); notes.clear(); decks.clear(); references.clear(); reviewed.clear(); rewrites.clear();
   originals.clear();
   for (const task of pdfCache.values()) void task.destroy();
   pdfCache.clear();
@@ -137,166 +175,119 @@ function reset() {
 function actions() {
   return element("div", "", view, "studio-actions");
 }
+const TYPES = ".pdf,.pptx,.html,.htm,.txt,text/plain,text/html,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const IMAGE_TYPES = ",.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp";
+const isDeck = (file) => /\.pptx$/i.test(file.name);
+function describe(d) {
+  const n = pages(d).length, deck = decks.get(d.id);
+  if (deck) return "Slides · " + deck.slides + (deck.slides === 1 ? " slide" : " slides") + ", text only";
+  if (readings.has(d.id)) return "Image · read by Gemini";
+  return (d.type === "pdf" ? "PDF · " + n + (n === 1 ? " page" : " pages") : (d.type === "html" ? "Web page · " : "Text · ") + n + (n === 1 ? " section" : " sections")) + (["ok", "partial"].includes(d.ingestion.status) ? "" : " · " + d.ingestion.status.replaceAll("_", " "));
+}
 function setup() {
+  screen = "setup";
   clear();
-  state("idle", "Choose documents to compare.");
+  state("idle", full() ? "Add what is approved, then what you want to check." : "Choose documents to compare.");
+  pip3d?.setState("tracking");
   roles();
   element("h3", "Start a review");
-  const drop = element(
-      "label",
-      has("gemini") ? "Drop PDF, HTML, plain-text or image files here" : "Drop PDF, HTML or plain-text files here",
-      view,
-      "drop",
-    ),
-    input = element("input", "", drop);
-  input.type = "file";
-  input.multiple = true;
-  input.accept = ".pdf,.html,.htm,.txt,text/plain,text/html,application/pdf" + (has("gemini") ? ",.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" : "");
-  input.onchange = () => run(() => receive([...input.files]));
-  drop.ondragover = (e) => {
-    e.preventDefault();
-    drop.classList.add("over");
+  const zones = full() ? element("div", "", view, "studio-zones") : view;
+  const zone = (text, hint, role, cls) => {
+    const drop = element("label", text, zones, cls), input = element("input", "", drop);
+    if (hint) { element("span", "Drop files here, or click to browse", drop, "drop-cta"); element("small", hint, drop); }
+    input.type = "file";
+    input.multiple = true;
+    input.accept = TYPES + (has("gemini") ? IMAGE_TYPES : "");
+    input.onchange = () => run(() => receive([...input.files], role));
+    drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); pip3d?.setState("curious"); };
+    drop.ondragleave = () => { drop.classList.remove("over"); pip3d?.setState("tracking"); };
+    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); run(() => receive([...e.dataTransfer.files], role)); };
   };
-  drop.ondragleave = () => drop.classList.remove("over");
-  drop.ondrop = (e) => {
-    e.preventDefault();
-    drop.classList.remove("over");
-    run(() => receive([...e.dataTransfer.files]));
-  };
-  element("h3", "Or open a demonstration");
+  const kinds = "PDF, PowerPoint, HTML, plain text" + (has("gemini") ? ", PNG, JPEG, WebP" : "");
+  zone(full() ? "2 · Content to check" : "Drop PDF, PowerPoint, HTML or plain-text files here", full() ? "Drafts, decks, web pages, posters, images. " + kinds + "." : "", "content", "drop");
+  if (full()) {
+    zone("1 · Approved references", "What is correct by definition: a fact sheet, brief or policy, and an approved image if looks matter. " + kinds + ".", "reference", "drop drop-ref");
+    if (documents.length || images.length) {
+      const shelf = element("div", "", view, "studio-shelf");
+      const column = (title, empty, entries) => {
+        const box = element("div", "", shelf);
+        element("h4", title, box);
+        if (!entries.length) element("p", empty, box, "studio-source");
+        for (const [name, detail] of entries) { const chip = element("p", name, box, "studio-chip"); element("small", detail, chip); }
+      };
+      column("Approved references", "None yet. Without one, nothing can be verified.", [...documents.filter((d) => references.has(d.id) || d.id === source).map((d) => [shown(d), describe(d)]), ...images.filter((i) => i.role === "reference").map((i) => [i.file.name, "Image · approved look"])]);
+      column("Content to check", "None yet.", [...documents.filter((d) => !references.has(d.id) && d.id !== source).map((d) => [shown(d), describe(d)]), ...images.filter((i) => i.role === "content").map((i) => [i.file.name, "Image"])]);
+      const row = actions();
+      button("Continue", onboard, row, true);
+      button("Start again", () => { reset(); setup(); }, row);
+    }
+  }
+  element("h3", full() ? "Or open an example" : "Or open a demonstration");
   const demos = element("div", "", view, "studio-demos");
   const poster = button("Event Poster Challenge", posters, demos);
   element("small", "Four event posters and one approved brief. Two posters give the wrong time.", poster);
   const audit = button("Enterprise Content Audit", sample, demos);
   element("small", "Seven sales and support documents checked against an approved fact sheet, with a live price change.", audit);
-  if (has("gemini")) {
-    const photo = button("Poster Photos", photos, demos);
-    element("small", "The same four posters as pictures. Gemini reads them; the engine checks what it read against the brief.", photo);
-    const look = button("Visual Reference Check", sampleVisuals, demos);
-    element("small", "An approved banner and a new version with the same wording. Gemini reports what changed in the look.", look);
-    element("h3", "Or check your own image against an approved reference");
-    const form = element("div", "", view, "studio-visual");
-    const pick = (text) => { const label = element("label", text, form), input = element("input", "", label); input.type = "file"; input.accept = ".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"; return input; };
-    const reference = pick("Approved reference image"), candidate = pick("Image to check");
-    button("Compare with Gemini", () => compareVisuals(reference.files[0], candidate.files[0]), form, true);
-  }
-}
-// Visual reference check: Gemini looks at an approved image and a new version and reports what differs.
-// No rule can do this. Every difference is shown with the two regions cut from the real images,
-// and every one is left for a person to decide.
-async function compareVisuals(reference, candidate) {
-  if (!reference || !candidate) throw Error("Choose the approved reference image and the image to check.");
-  state("reading", "Gemini is comparing the new version with the approved reference…");
-  const image = async (file) => ({ mimeType: file.type || "image/png", dataBase64: await base64(file) });
-  const reply = await model("compare", { reference: await image(reference), candidate: await image(candidate) });
-  reset();
-  mode = "visual";
-  visualCheck = { reference, candidate, ...reply };
-  visual();
-}
-async function sampleVisuals() {
-  const load = async (name) => {
-    const response = await fetch("samples/visual/" + name);
-    if (!response.ok) throw Error("The sample image " + name + " is missing.");
-    return new File([await response.blob()], name, { type: "image/png" });
-  };
-  await compareVisuals(await load("approved-reference.png"), await load("new-version.png"));
-}
-function visual() {
-  clear();
-  const v = visualCheck, n = v.differences.length;
-  state(!v.comparable ? "insufficient_evidence" : n ? "approval" : "idle", !v.comparable ? "Gemini could not treat these as two versions of one design." : n ? n + " visual " + (n === 1 ? "difference" : "differences") + " for a person to review." : "Gemini saw no difference from the approved reference.");
-  roles();
-  element("h3", "Visual reference check");
-  element("p", "AI findings from Gemini (" + v.model + ") in " + seconds(v.ms) + ". The engine's rules read text only and cannot compare pictures, so nothing here is a verified finding. Each item shows the two regions cut from your own images; a person decides whether it matters.", view, "studio-source");
-  const pair = element("div", "", view, "studio-pair"), boxes = { reference: [], candidate: [] };
-  const sheets = {};
-  const ready = ["reference", "candidate"].map((side) => new Promise((done) => {
-    const figure = element("figure", "", pair), sheet = element("canvas", "", figure), picture = new Image();
-    element("figcaption", (side === "reference" ? "Approved reference · " : "New version · ") + v[side].name, figure);
-    sheet.setAttribute("role", "img");
-    sheet.setAttribute("aria-label", side === "reference" ? "Approved reference image with numbered regions" : "New version with numbered regions");
-    picture.onload = () => {
-      sheet.width = picture.naturalWidth; sheet.height = picture.naturalHeight;
-      const ctx = sheet.getContext("2d");
-      ctx.drawImage(picture, 0, 0);
-      sheets[side] = { picture, width: sheet.width, height: sheet.height };
-      v.differences.forEach((difference, index) => {
-        const box = difference[side + "Box"];
-        if (!box) return;
-        const [y0, x0, y1, x1] = box.map((value, i) => (value / 1000) * (i % 2 ? sheet.width : sheet.height));
-        ctx.lineWidth = Math.max(3, sheet.width / 260); ctx.strokeStyle = "#ffd84d"; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
-        const size = Math.max(18, sheet.width / 34);
-        ctx.fillStyle = "#ffd84d"; ctx.fillRect(x0, y0, size * 1.2, size * 1.2);
-        ctx.fillStyle = "#1a1626"; ctx.font = "700 " + size + "px sans-serif"; ctx.textBaseline = "top"; ctx.fillText(String(index + 1), x0 + size * 0.3, y0 + size * 0.1);
-      });
-      URL.revokeObjectURL(picture.src);
-      done();
-    };
-    picture.onerror = done;
-    picture.src = URL.createObjectURL(v[side]);
-  }));
-  if (!v.comparable) element("p", v.notes || "The two images do not look like versions of the same design.");
-  const list = element("div", "", view, "studio-opinion");
-  v.differences.forEach((difference, index) => {
-    const card = element("article", "", list);
-    card.dataset.aiFinding = "visual";
-    element("small", "AI finding " + (index + 1) + " · " + difference.aspect + " · " + difference.severity + " · " + (difference.certain ? "plainly visible" : "uncertain") + " · requires human review", card).dataset.status = difference.certain ? "conflict" : "insufficient_evidence";
-    const crops = element("div", "", card, "studio-crops");
-    for (const side of ["reference", "candidate"]) {
-      const cell = element("figure", "", crops), crop = element("canvas", "", cell);
-      element("figcaption", (side === "reference" ? "Approved: " : "New version: ") + difference[side], cell);
-      Promise.all(ready).then(() => {
-        const box = difference[side + "Box"], sheet = sheets[side];
-        if (!box || !sheet) { crop.replaceWith(Object.assign(document.createElement("p"), { textContent: "No region given for this image." })); return; }
-        const pad = 12, y0 = Math.max(0, (box[0] / 1000) * sheet.height - pad), x0 = Math.max(0, (box[1] / 1000) * sheet.width - pad), y1 = Math.min(sheet.height, (box[2] / 1000) * sheet.height + pad), x1 = Math.min(sheet.width, (box[3] / 1000) * sheet.width + pad);
-        crop.width = x1 - x0; crop.height = y1 - y0;
-        const ctx = crop.getContext("2d", { willReadFrequently: true });
-        ctx.drawImage(sheet.picture, x0, y0, crop.width, crop.height, 0, 0, crop.width, crop.height);
-        if (difference.aspect === "colour") {
-          // Measured here from the pixels, not taken from the model.
-          const data = ctx.getImageData(0, 0, crop.width, crop.height).data;
-          let r = 0, g = 0, b = 0;
-          for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i + 1]; b += data[i + 2]; }
-          const count = data.length / 4, hex = "#" + [r, g, b].map((sum) => Math.round(sum / count).toString(16).padStart(2, "0")).join("");
-          const swatch = element("span", "average colour measured in this browser · " + hex, cell, "studio-swatch");
-          swatch.style.setProperty("--swatch", hex);
-        }
-      });
+  if (full()) {
+    const mixed = button("Partner Launch Pack", launchPack, demos);
+    element("small", "A policy and an approved banner as references; a slide deck and a new banner to check. Rules, meaning and visuals in one run.", mixed);
+    if (has("gemini")) {
+      const photo = button("Poster Photos", photos, demos);
+      element("small", "The four posters as pictures. Gemini reads them; the engine checks what it read against the brief.", photo);
     }
-  });
-  if (v.matches.length) {
-    const same = element("details");
-    element("summary", "What Gemini says is the same in both (" + v.matches.length + ")", same);
-    for (const match of v.matches) element("p", match, same);
   }
-  if (v.dropped.length) element("p", v.dropped.length + (v.dropped.length === 1 ? " reported difference was" : " reported differences were") + " discarded because it did not describe both images.", view, "studio-source");
-  const row = actions();
-  button("Export report", () => download("preflight-visual-check.json", JSON.stringify({ reference: v.reference.name, candidate: v.candidate.name, model: v.model, comparable: v.comparable, differences: v.differences, matches: v.matches, notes: v.notes, status: "AI findings · each requires human review" }, null, 2), "application/json"), row);
-  button("Reset workspace", () => { reset(); setup(); }, row);
 }
-// The four posters as images. Gemini transcribes each one; the engine then checks the text exactly as it checks any document.
+// Read the text of a .pptx in the browser: a zip of XML, opened with fflate. Slide order comes from
+// the presentation itself. Pictures are counted, not read.
+async function readDeck(file) {
+  const { unzipSync, strFromU8 } = await import(new URL("../vendor/fflate/fflate.js", import.meta.url).href);
+  let pictures = 0, entries;
+  try {
+    entries = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: (entry) => {
+      if (/^ppt\/media\//.test(entry.name)) { pictures++; return false; }
+      return /^ppt\/(presentation\.xml|_rels\/presentation\.xml\.rels|slides\/slide\d+\.xml)$/.test(entry.name);
+    } });
+  } catch { throw Error("this is not a readable .pptx presentation"); }
+  const xml = (name) => (entries[name] ? new DOMParser().parseFromString(strFromU8(entries[name]), "application/xml") : null);
+  let order = Object.keys(entries).filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name)).sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+  const deck = xml("ppt/presentation.xml"), links = xml("ppt/_rels/presentation.xml.rels");
+  if (deck && links) {
+    const target = new Map([...links.getElementsByTagName("Relationship")].map((r) => [r.getAttribute("Id"), "ppt/" + r.getAttribute("Target").replace(/^\/?(ppt\/)?/, "")]));
+    const listed = [...deck.getElementsByTagName("p:sldId")].map((node) => target.get(node.getAttribute("r:id"))).filter((name) => entries[name]);
+    if (listed.length) order = listed;
+  }
+  if (!order.length) throw Error("no slides were found in this .pptx");
+  const slides = order.map((name) => [...xml(name).getElementsByTagName("a:p")].map((paragraph) => [...paragraph.getElementsByTagName("a:t")].map((run) => run.textContent).join("").trim()).filter(Boolean));
+  const text = slides.map((lines, index) => "# Slide " + (index + 1) + "\n" + lines.join("\n")).join("\n\n") + "\n";
+  return { text, slides: slides.length, pictures, empty: slides.filter((lines) => !lines.length).length };
+}
+async function sampleFile(path, type) {
+  const response = await fetch("samples/" + path);
+  if (!response.ok) throw Error("The sample file " + path + " is missing.");
+  return new File([await response.blob()], path.split("/").pop(), { type });
+}
+// Example: every kind of check in one review.
+async function launchPack() {
+  await api();
+  reset();
+  mode = "pack";
+  await receive([await sampleFile("launch-pack/halcyon-partner-programme-approved-policy.txt", "text/plain"), await sampleFile("visual/approved-reference.png", "image/png")], "reference", false);
+  await receive([await sampleFile("launch-pack/partner-webinar-deck.pptx", ""), await sampleFile("visual/new-version.png", "image/png")], "content", false);
+  onboard();
+}
+// Example: the four posters as images. Gemini transcribes each one when you scan.
 async function photos() {
   const engine = await api();
   const brief = engine.getPosterFiles().find((file) => !/\.pdf$/i.test(file.name));
   const names = engine.getPosterFiles().filter((file) => /\.pdf$/i.test(file.name)).map((file) => file.name.replace(/\.pdf$/i, ".png"));
-  const images = await Promise.all(names.map(async (name) => {
-    const response = await fetch("samples/poster-images/" + name);
-    if (!response.ok) throw Error("The sample image " + name + " is missing.");
-    return new File([await response.blob()], name, { type: "image/png" });
-  }));
+  const pictures = await Promise.all(names.map((name) => sampleFile("poster-images/" + name, "image/png")));
   reset();
-  await receive([new File([brief.data], brief.name, { type: brief.type }), ...images]);
   mode = "photos";
   asOf = engine.POSTER_AS_OF;
-  const approved = documents.find((d) => d.name === brief.name);
-  if (approved) {
-    source = approved.id;
-    facts = engine.extractApprovedFacts(approved, { asOf });
-    factIndex = "all";
-    onboard();
-    if (documents.length > 1) state("idle", "Gemini read " + readings.size + " of " + images.length + " images. Check the text it read, then scan.");
-  }
+  await receive([new File([brief.data], brief.name, { type: brief.type })], "reference", false);
+  await receive(pictures, "content", false);
+  factIndex = "all";
+  onboard();
 }
 async function posters() {
   state("receive", "Opening the event posters…");
@@ -332,47 +323,73 @@ async function sample() {
   factIndex=Math.max(0,facts.findIndex(isGrowth));
   onboard();
 }
-async function receive(files) {
+async function receive(files, role = "content", show = true) {
   if (!files.length) return;
-  if (!documents.length) { mode = "upload"; factIndex = "all"; }
-  state("receive", "Extracting documents…");
+  if (!documents.length && !images.length && !mode) { mode = "upload"; factIndex = "all"; }
+  state("receive", "Reading " + files.length + (files.length === 1 ? " file…" : " files…"));
   const engine = await api(),
     accepted = [],
     failures = [];
-  const images = files.filter(isImage);
-  let read = 0;
-  if (images.length && has("gemini")) state("reading", "Gemini is reading " + images.length + (images.length === 1 ? " image…" : " images…"));
-  // Images go to Gemini, several at once; every other file is read by the engine in this browser.
-  const jobs = files.map(async (file) => {
-    if (!isImage(file)) {
-      const docs = await engine.ingest([file]);
-      if (!docs.length) throw Error("No document extracted");
-      return docs;
-    }
-    if (!has("gemini")) throw Error("an image needs the Gemini reader, which is not configured. Start the app with npm start and a key in .env.local.");
-    const doc = await readWithGemini(file);
-    state("reading", "Gemini has read " + ++read + " of " + images.length + (images.length === 1 ? " image" : " images") + "…");
-    return [doc];
-  });
-  const settled = await Promise.allSettled(jobs);
-  files.forEach((file, index) => {
-    const outcome = settled[index];
-    if (outcome.status === "rejected") return failures.push(file.name + " — " + outcome.reason.message);
-    for (const d of outcome.value) {
-      if (!documents.some((x) => x.id === d.id)) {
-        documents.push(d);
-        originals.set(d.id, file);
-        accepted.push(d);
+  for (const file of files) {
+    try {
+      if (isImage(file)) {
+        if (!full()) throw Error("an image needs the Gemini reader. Start the app with npm start and a key in .env.local.");
+        if (!images.some((i) => i.file.name === file.name && i.file.size === file.size)) images.push({ id: "image" + (images.length + 1) + "_" + file.size, file, role });
+        accepted.push(file);
+        continue;
       }
+      // A slide deck is read here as text, one section per slide; everything else goes to the engine as it is.
+      const deck = isDeck(file) ? await readDeck(file) : null;
+      const docs = await engine.ingest([deck ? new File([deck.text], file.name + " (slide text).txt", { type: "text/plain" }) : file]);
+      if (!docs.length) throw Error("No document extracted");
+      for (const d of docs) {
+        if (!documents.some((x) => x.id === d.id)) {
+          documents.push(d);
+          originals.set(d.id, file);
+          if (deck) decks.set(d.id, deck);
+          if (role === "reference") references.add(d.id);
+          accepted.push(d);
+        }
+      }
+    } catch (e) {
+      failures.push(file.name + " — " + e.message);
     }
-  });
-  if (documents.length) onboard();
-  else setup();
+  }
+  if (role === "reference") {
+    // The first readable text reference becomes the approved source; the first image, the approved look.
+    const first = documents.find((d) => references.has(d.id) && ["ok", "partial"].includes(d.ingestion.status));
+    if (!source && first) { source = first.id; facts = engine.extractApprovedFacts(first, { asOf }); factIndex = mode === "sample" ? 0 : "all"; }
+    if (!visualReference) visualReference = images.find((i) => i.role === "reference")?.id ?? "";
+  }
+  if (show) {
+    if (full() && screen === "setup") setup();
+    else if (documents.length || images.length) onboard();
+    else setup();
+  }
   errorBox.textContent = failures.join("\n");
-  if (documents.length && !accepted.length)
-    state("idle", "Review ingestion errors or choose another document.");
-  if (accepted.length)
-    state("idle", "Documents received. Choose the authoritative source.");
+  if (!show) { if (failures.length) throw Error(failures.join("\n")); return; }
+  if (!accepted.length) { if (documents.length) state("idle", "Review ingestion errors or choose another document."); }
+  else if (screen === "setup") state("idle", source || visualReference ? "Add more, or continue when everything is here." : "Now add the approved reference, or continue and choose one.");
+  else state("idle", "Documents received. Choose the authoritative source.");
+}
+// Gemini reads each image to be checked, so the engine can check its text like any document.
+// A failed read never stops the review: the image is listed as unread and can be retried.
+async function readImages() {
+  const todo = images.filter((i) => i.role === "content" && !i.docId);
+  if (!todo.length || !source || !has("gemini")) return;
+  await api();
+  let done = 0;
+  for (const image of todo) image.readError = null;
+  state("reading", "Gemini is reading " + todo.length + (todo.length === 1 ? " image…" : " images…"));
+  await Promise.all(todo.map(async (image) => {
+    try {
+      const doc = await readWithGemini(image.file);
+      if (!documents.some((d) => d.id === doc.id)) documents.push(doc);
+      originals.set(doc.id, image.file);
+      image.docId = doc.id;
+    } catch (error) { image.readError = error.message; }
+    state("reading", "Gemini has finished " + ++done + " of " + todo.length + (todo.length === 1 ? " image…" : " images…"));
+  }));
 }
 async function pdfPage(d, page, scale, excerpt = "") {
   const file = originals.get(d.id);
@@ -477,12 +494,27 @@ function preview(d, excerpt = "", page = 1, drawPage = true) {
     element("p", "PDF preview unavailable · " + e.message, host),
   );
 }
+const canCompare = () => has("gemini") && Boolean(visualReference) && images.some((i) => i.role === "content");
+// Say, before anything runs, which checks this content calls for and which it does not.
+function plan() {
+  const box = element("div", "", view, "studio-plan");
+  element("h4", "What will run when you scan", box);
+  const row = (name, text, on) => { const line = element("p", "", box); line.dataset.on = String(on); element("b", name, line); element("span", text, line); };
+  const d = documents.find((d) => d.id === source), others = documents.filter((x) => x.id !== source).length, pictures = images.filter((i) => i.role === "content"), look = images.find((i) => i.id === visualReference);
+  row("Fixed rules", !d ? "Not run: there is no approved text reference." : facts.length ? facts.length + " approved facts checked in " + (others + (has("gemini") ? pictures.length : 0)) + " documents, in this browser." : "Nothing to verify: the approved source states no price, date, time, limit, feature or response time.", Boolean(d && facts.length));
+  if (pictures.length && d) row("Reading images · Gemini", has("gemini") ? pictures.length + (pictures.length === 1 ? " image is" : " images are") + " read first, so the rules and the meaning review can check the words in " + (pictures.length === 1 ? "it." : "them.") : "Off: " + (caps.gemini?.problem || "Gemini is not configured") + ".", has("gemini"));
+  row("Meaning · OpenAI", !d ? "Not run: there is no approved text reference." : has("openai") ? "The wording of " + (others + pictures.length) + " documents is compared with the approved source. Reports need a person's review." : "Off: " + (caps.openai?.problem || "OpenAI is not configured") + ".", Boolean(d && has("openai")));
+  row("Visual comparison · Gemini", !pictures.length ? "Not needed: there are no images to check." : !look ? "Not run: choose an approved visual reference above." : has("gemini") ? pictures.length + (pictures.length === 1 ? " image" : " images") + " compared with " + look.file.name + ". Reports need a person's review." : "Off: " + (caps.gemini?.problem || "Gemini is not configured") + ".", canCompare());
+  if (decks.size) row("Slide decks", "Slide text only, with slide numbers. Pictures, charts and layout inside a deck are not analysed.", false);
+}
 function onboard() {
+  screen = "onboard";
   result = verification = undefined;
   clear();
   state("idle", "Review the source and its approved facts before scanning.");
   roles();
-  if (mode === "photos") element("p", "Poster Photos · the four fictional Halcyon Systems posters as pictures. Gemini read the text; the engine has not judged anything yet.", view, "studio-intro");
+  if (mode === "photos") element("p", "Poster Photos · the four fictional Halcyon Systems posters as pictures. Gemini reads them when you scan; the engine then checks the text against the brief.", view, "studio-intro");
+  if (mode === "pack") element("p", "Partner Launch Pack · fictional material for Halcyon Systems. References: the approved partner policy and the approved summit banner. To check: a webinar slide deck and a new banner.", view, "studio-intro");
   if (mode === "posters") element("p", "Event Poster Challenge · fictional posters for Halcyon Systems. The approved event brief is the source of truth; every poster is checked against it.", view, "studio-intro");
   if (mode === "sample") element("p", "Enterprise Content Audit · fictional documents for Halcyon Systems' product Tessera Relay. The approved fact sheet is the source of truth.", view, "studio-intro");
   element("h3", "Select approved source");
@@ -493,7 +525,7 @@ function onboard() {
     const n = pages(d).length;
     const opt = element(
       "option",
-      d.name + (n ? " · " + n + (d.type === "pdf" ? " page" : " section") + (n === 1 ? "" : "s") : ""),
+      shown(d) + (n ? " · " + n + (d.type === "pdf" ? " page" : " section") + (n === 1 ? "" : "s") : ""),
       select,
     );
     opt.value = d.id; opt.disabled = !["ok","partial"].includes(d.ingestion.status);
@@ -504,6 +536,18 @@ function onboard() {
     facts = source ? engine.extractApprovedFacts(documents.find(d=>d.id===source),{asOf}) : [];
     factIndex=mode==="sample"?0:"all";changed=[];onboard();
   };
+  if (full() && images.length) {
+    const label = element("label", "Approved visual reference"), choice = element("select", "", label);
+    element("option", "None · do not compare images", choice).value = "";
+    for (const image of images) element("option", image.file.name, choice).value = image.id;
+    choice.value = visualReference;
+    choice.onchange = () => {
+      visualReference = choice.value;
+      // The chosen image is the approved look; every other image is content to check.
+      for (const image of images) { image.role = image.id === visualReference ? "reference" : "content"; image.comparison = null; }
+      onboard();
+    };
+  }
   const d = documents.find((d) => d.id === source);
   if (d) {
     const details=element("details");
@@ -517,8 +561,9 @@ function onboard() {
       const excerpt=element("blockquote",facts[0].evidence.excerpt);
       button("Approve passage",()=>{excerpt.setAttribute("aria-label","Approved source passage");state("approval","Source passage approved. Run the scan.")});
     }
-    if (facts.length || has("openai")) button("Scan documents", scan, view, true);
   }
+  if (full()) plan();
+  if (d ? facts.length || (full() && (has("openai") || canCompare())) : full() && canCompare()) button("Scan documents", scan, view, true);
   element("h3", "Document previews");
   const pdfs = documents.filter((d) => d.type === "pdf" && originals.has(d.id) && ["ok", "partial", "ocr_required"].includes(d.ingestion.status));
   if (pdfs.length) {
@@ -529,25 +574,25 @@ function onboard() {
       element("figcaption", d.name.replace(/\.pdf$/i, "") + " · first of " + pages(d).length + (pages(d).length === 1 ? " page" : " pages"), figure);
     }
   }
-  const pictures = documents.filter((d) => readings.has(d.id) && isImage(originals.get(d.id)));
-  if (pictures.length) {
+  if (images.length) {
     const wall = element("div", "", view, "studio-wall");
-    for (const d of pictures) {
+    for (const image of images) {
       const figure = element("figure", "", wall), slot = element("span", "", figure, "studio-thumb"), picture = element("img", "", slot);
       picture.alt = "";
-      picture.src = URL.createObjectURL(originals.get(d.id));
+      picture.src = URL.createObjectURL(image.file);
       picture.onload = () => URL.revokeObjectURL(picture.src);
-      element("figcaption", originals.get(d.id).name + " · read by Gemini in " + seconds(readings.get(d.id).ms), figure);
+      element("figcaption", image.file.name + " · " + (image.role === "reference" ? "approved visual reference" : image.docId ? "read by Gemini in " + seconds(readings.get(image.docId).ms) : image.readError ? "not read: " + image.readError : "image to check"), figure);
     }
   }
   button("Add documents", setup);
   for (const doc of documents) {
     const detail = element("details");
-    element("summary", doc.name+" · "+doc.ingestion.status.replaceAll("_"," "), detail);
+    element("summary", shown(doc)+" · "+(decks.has(doc.id)?"slide text · ":readings.has(doc.id)?"read by Gemini · ":"")+doc.ingestion.status.replaceAll("_"," "), detail);
     element("p",doc.ingestion.message,detail);
+    const deck = decks.get(doc.id);
+    if (deck) element("p", "Slide text taken from " + deck.slides + (deck.slides === 1 ? " slide" : " slides") + " of the .pptx, one section per slide. Not analysed: " + (deck.pictures ? deck.pictures + (deck.pictures === 1 ? " picture" : " pictures") + ", " : "") + "charts, layout and speaker notes." + (deck.empty ? " " + deck.empty + (deck.empty === 1 ? " slide has" : " slides have") + " no text." : ""), detail, "studio-source");
     const reading = readings.get(doc.id);
     if (reading) {
-      detail.open = true;
       element("p", "Read by Gemini (" + reading.model + ") in " + seconds(reading.ms) + ". Gemini only transcribes: whether any of this is correct is decided by the engine when you scan.", detail, "studio-source");
       if (reading.claims.length) {
         element("small", "Claims Gemini pointed out, each quoted from its own transcription", detail);
@@ -588,10 +633,15 @@ function onboard() {
 }
 function isGrowth(f){return f.category==="pricing" && f.scope.plan==="Growth" && f.scope.currency==="USD" && f.scope.billingPeriod==="monthly" && !f.effectiveUntil}
 async function scan(before) {
-  state("inspect", "Comparing approved claims…");
+  const token = ++scanToken;
+  const issueCount = (list) => list.filter((f) => ["conflict", "outdated"].includes(f.status)).length;
+  const had = result ? issueCount(result.findings) : null;
   verification = undefined;
   result = undefined;
-  const data = await (
+  if (full()) await readImages();
+  state("inspect", "Comparing approved claims…");
+  // With no approved text reference there is nothing for the rules to do; images may still be compared.
+  const data = !source ? { findings: [], documentStatuses: [] } : await (
     await api()
   ).scan({ documents, approvedFacts: facts, asOf }, (event) =>
     state(
@@ -603,11 +653,131 @@ async function scan(before) {
   );
   if (!Array.isArray(data?.findings))
     throw Error("The engine returned an incomplete scan.");
+  const fewer = had !== null && issueCount(data.findings) < had; // a correction really removed a finding
   changed=before ? data.findings.filter(f=>before.get(f.id)!==f.status) : [];
   opinion = draft = suggestion = null; modelProblem = ""; notes.clear();
+  // In the full app the two model checks are about to start; show them as running from the first frame.
+  checks = full() ? { meaning: { state: "running", since: Date.now(), text: "Starting the meaning review" }, visual: { state: "running", since: Date.now(), text: "Starting the visual comparison" } } : { meaning: null, visual: null };
   result = data;
   selected = null;
   results();
+  if (fewer) celebrate();
+  if (full()) void autoChecks(token);
+}
+// The meaning review and the visual comparison start by themselves after the rules, and do not
+// hold the screen: findings appear as each finishes, and a failure is shown with a retry.
+function redraw() {
+  if (screen !== "results" || !result) return;
+  const body = dialog.querySelector(".studio-body"), y = [body?.scrollTop ?? 0, dialog.scrollTop];
+  results();
+  if (body) body.scrollTop = y[0];
+  dialog.scrollTop = y[1];
+}
+function refresh(token) {
+  if (token !== scanToken) return;
+  if (busy) pending = true;
+  else redraw();
+}
+async function autoChecks(token) {
+  const jobs = [], look = images.find((i) => i.id === visualReference), pictures = images.filter((i) => i.role === "content");
+  if (source && has("openai")) jobs.push(runMeaning(token));
+  else checks.meaning = { state: "off", why: !source ? "there is no approved text reference" : caps.openai?.problem || "OpenAI is not configured" };
+  if (look && pictures.length && has("gemini")) jobs.push(runVisual(token, look, pictures));
+  else checks.visual = { state: "off", why: !pictures.length ? "there are no images to check" : !look ? "no approved visual reference was chosen" : caps.gemini?.problem || "Gemini is not configured" };
+  refresh(token);
+  await Promise.allSettled(jobs);
+}
+async function runMeaning(token) {
+  const candidates = unjudged(result.findings), passages = passageList();
+  if (!candidates.length || !passages.length) {
+    opinion = { kept: [], discarded: [], candidates, passages, model: caps.openai.model, ms: 0 };
+    checks.meaning = { state: "done" };
+    return refresh(token);
+  }
+  checks.meaning = { state: "running", since: Date.now(), text: "OpenAI is reading " + candidates.length + " statements against the approved source" };
+  refresh(token);
+  try {
+    const reply = await model("review", { statements: candidates.map(({ id, document, text }) => ({ id, document, text })), passages });
+    if (token !== scanToken) return;
+    opinion = { ...reply, candidates, passages };
+    checks.meaning = { state: "done" };
+  } catch (error) {
+    if (token !== scanToken) return;
+    checks.meaning = { state: "failed", error: error.message };
+  }
+  refresh(token);
+}
+async function runVisual(token, look, pictures) {
+  const todo = pictures.filter((image) => !image.comparison || image.comparedWith !== look.id);
+  const packed = async (file) => ({ mimeType: file.type || "image/png", dataBase64: await base64(file) });
+  if (todo.length) {
+    checks.visual = { state: "running", since: Date.now(), text: "Gemini is comparing " + todo.length + (todo.length === 1 ? " image" : " images") + " with " + look.file.name };
+    refresh(token);
+    const reference = await packed(look.file);
+    for (const image of todo) {
+      try {
+        image.compareError = null;
+        image.comparison = await model("compare", { reference, candidate: await packed(image.file) });
+        image.comparedWith = look.id;
+      } catch (error) { image.comparison = null; image.compareError = error.message; }
+      if (token !== scanToken) return;
+    }
+  }
+  const failed = pictures.filter((image) => image.compareError);
+  checks.visual = failed.length ? { state: "failed", error: failed[0].compareError } : { state: "done" };
+  refresh(token);
+}
+setInterval(() => { for (const node of dialog.querySelectorAll("[data-since]")) node.textContent = Math.round((Date.now() - Number(node.dataset.since)) / 1000) + " s"; }, 1000);
+// What still stands between this content and publication. AI findings count until a person settles them.
+function openItems(findings) {
+  const rules = findings.filter((f) => ["conflict", "outdated"].includes(f.status));
+  const meaning = (opinion?.kept ?? []).filter((item) => item.relation !== "agrees" && !reviewed.has(meaningKey(item)));
+  const visual = images.flatMap((image) => (image.role === "content" ? image.comparison?.differences ?? [] : []).map((difference, index) => ({ image, difference, index }))).filter((entry) => !reviewed.has("v|" + entry.image.id + "|" + entry.index));
+  const unread = images.filter((i) => i.role === "content" && i.readError), unreadable = documents.filter((d) => !["ok", "partial"].includes(d.ingestion.status));
+  const failed = ["meaning", "visual"].filter((name) => checks[name]?.state === "failed");
+  const running = ["meaning", "visual"].filter((name) => checks[name]?.state === "running");
+  const off = [source && !has("openai") ? "meaning" : "", images.some((i) => i.role === "content") && visualReference && !has("gemini") ? "visual" : ""].filter(Boolean);
+  return { rules, meaning, visual, unread, unreadable, failed, running, off, open: rules.length + meaning.length + visual.length };
+}
+function meaningKey(item) {
+  const statement = opinion?.candidates.find((entry) => entry.id === item.statementId);
+  return "m|" + statement?.documentId + "|" + statement?.text;
+}
+function settle(items) {
+  const ai = items.meaning.length + items.visual.length, rules = items.rules.length;
+  if (items.running.length) return state(items.running.includes("meaning") ? "reviewing" : "reading", (rules ? rules + " rule " + (rules === 1 ? "finding" : "findings") + " so far. " : source ? "The rules found nothing. " : "") + checks[items.running[0]].text + "…");
+  if (rules) return state("conflict", rules + " findings need review." + (ai ? " " + ai + " AI " + (ai === 1 ? "finding also needs" : "findings also need") + " a person." : ""));
+  if (ai) return state("approval", (source ? "No rule findings. " : "") + ai + " AI " + (ai === 1 ? "finding needs" : "findings need") + " a person's review before publishing.");
+  if (items.failed.length || items.unread.length) return state("insufficient_evidence", "A check did not finish. Retry it below; nothing else is affected.");
+  if (items.off.length || !checks.meaning && !checks.visual) return state("idle", "Scan complete. Inspect the evidence or verify an answer.");
+  return state("verified", "No open items. Every check that applies has run.");
+}
+function readiness(items) {
+  const verdict = items.running.length ? ["running", "Checks are still running"] : items.open ? ["open", "Not ready to publish · " + items.open + " open " + (items.open === 1 ? "item" : "items")] : items.failed.length || items.unread.length ? ["unconfirmed", "Not confirmed · a check did not finish"] : items.off.length ? ["unconfirmed", "No rule findings · " + items.off.join(" and ") + " not checked"] : ["ready", "No open items · every check that applies has run"];
+  const box = element("div", "", view, "studio-ready");
+  box.dataset.verdict = verdict[0];
+  element("small", "Publication readiness", box);
+  element("h4", verdict[1], box);
+  const row = (name, check, count, done, noun) => {
+    const line = element("p", "", box), status = !check ? "waiting" : check.state;
+    line.dataset.check = status;
+    element("b", name, line);
+    const text = element("span", "", line);
+    if (status === "running") { text.textContent = check.text + " · "; const clock = element("span", "0 s", text); clock.dataset.since = check.since; }
+    else text.textContent = status === "off" ? "Not run: " + check.why + "." : status === "failed" ? "Did not finish: " + check.error : status === "waiting" ? "Starting…" : count ? count + " " + noun + (count === 1 ? "" : "s") + " open · " + (name === "Fixed rules" ? "correct or approve below" : "each needs a person's review") : done;
+  };
+  row("Fixed rules", !source ? { state: "off", why: "there is no approved text reference" } : !facts.length ? { state: "off", why: "the approved source states no price, date, time, limit, feature or response time" } : { state: "done" }, items.rules.length, facts.length ? result.findings.filter((f) => f.status === "verified").length + " statements verified against " + facts.length + " approved facts, none in conflict." : "Nothing to verify: the approved source states no checkable fact.", "finding");
+  row("Meaning · OpenAI", checks.meaning, items.meaning.length, opinion ? "Read " + opinion.candidates.length + " statements; nothing open." : "", "AI finding");
+  row("Visual · Gemini", checks.visual, items.visual.length, "Compared " + images.filter((i) => i.comparison).length + " images; nothing open.", "AI finding");
+  for (const image of items.unread) {
+    const line = element("p", "", box);
+    line.dataset.check = "failed";
+    element("b", "Not read", line);
+    element("span", image.file.name + ": " + image.readError, line);
+  }
+  if (items.unread.length) button("Retry reading " + (items.unread.length === 1 ? "the image" : "the images"), scan, box);
+  for (const d of items.unreadable) { const line = element("p", "", box); line.dataset.check = "off"; element("b", "Not checked", line); element("span", d.name + ": " + d.ingestion.status.replaceAll("_", " ") + ".", line); }
+  if (decks.size) { const line = element("p", "", box); line.dataset.check = "off"; element("b", "Not analysed", line); element("span", "Pictures, charts and layout inside slide decks.", line); }
 }
 const severity=["conflict","outdated","insufficient_evidence","verified","historical"];
 // When a flagged value also appears, correctly, for a different event or plan, say why
@@ -634,11 +804,11 @@ function sameValueOtherSubject(findings) {
     element("blockquote", fine.reason, box);
   }
 }
-const sentences = (d) => pages(d).flatMap((page) => pageText(page).split(/(?<=[.!?])\s+|\n+/)).map((text) => text.replace(/\s+/g, " ").trim());
+const sentences = (d) => pages(d).flatMap((page) => pageText(page).split(/(?<=[.!?])\s+|\n+/).map((raw) => ({ raw: raw.trim(), text: raw.replace(/\s+/g, " ").trim(), page: page.number })));
 // The approved source, sentence by sentence: what OpenAI is allowed to compare against and quote from.
 function passageList() {
   const d = documents.find((d) => d.id === source);
-  return d ? sentences(d).filter((text) => text.split(" ").length >= 4 && text.length <= 500).slice(0, 150).map((text, index) => ({ id: "p" + (index + 1), text })) : [];
+  return d ? sentences(d).map((entry) => entry.text).filter((text) => text.split(" ").length >= 4 && text.length <= 500).slice(0, 150).map((text, index) => ({ id: "p" + (index + 1), text })) : [];
 }
 // Statements whose meaning no rule has judged. The rules compare exact values, so a sentence they
 // verified can still be worded misleadingly; sentences they already flagged are left out.
@@ -646,53 +816,205 @@ function unjudged(findings) {
   const flat = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
   const out = [], seen = new Set();
   const touching = (id, text, statuses) => findings.some((f) => f.documentId === id && statuses.includes(f.status) && f.excerpt && (flat(f.excerpt).includes(text) || text.includes(flat(f.excerpt))));
-  const add = (id, raw, why) => {
-    const text = flat(raw);
-    if (text.split(" ").length < 4 || text.length > 400 || seen.has(id + text) || out.length >= 60 || touching(id, text, ["conflict", "outdated", "historical"])) return;
-    seen.add(id + text);
-    out.push({ id: "s" + (out.length + 1), documentId: id, document: documents.find((d) => d.id === id)?.name ?? "", text, why: why ?? (touching(id, text, ["verified"]) ? "The rules verified a value in it; its wording was not judged" : "No rule covers this wording") });
-  };
-  for (const f of findings) if (f.status === "insufficient_evidence" && f.documentId !== source) add(f.documentId, f.excerpt, "The rules could not tie it to one approved fact");
-  for (const [id, reading] of readings) if (id !== source && documents.some((d) => d.id === id)) for (const claim of reading.claims) add(id, claim.quote);
-  for (const d of documents) if (d.id !== source && ["ok", "partial"].includes(d.ingestion.status)) for (const sentence of sentences(d)) add(d.id, sentence);
+  for (const d of documents) {
+    if (d.id === source || !["ok", "partial"].includes(d.ingestion.status)) continue;
+    for (const entry of sentences(d)) {
+      const { text } = entry;
+      if (text.split(" ").length < 4 || text.length > 400 || seen.has(d.id + text) || out.length >= 60 || touching(d.id, text, ["conflict", "outdated", "historical"])) continue;
+      seen.add(d.id + text);
+      out.push({ id: "s" + (out.length + 1), documentId: d.id, document: shown(d), text, raw: entry.raw, page: entry.page, why: touching(d.id, text, ["verified"]) ? "the rules verified a value in it; its wording was not judged" : touching(d.id, text, ["insufficient_evidence"]) ? "the rules could not tie it to one approved fact" : "no rule covers this wording" });
+    }
+  }
   return out;
 }
-function secondOpinion(findings) {
-  if (!has("openai") || !source) return;
-  const candidates = unjudged(findings);
-  if (!candidates.length && !opinion) return;
-  const box = element("section", "", view, "studio-opinion");
-  element("h4", "AI findings · meaning and wording", box);
-  if (!opinion) {
-    element("p", "The rules above compare exact prices, dates, times and limits. They cannot tell whether a sentence changes what the approved source means. OpenAI can read " + candidates.length + (candidates.length === 1 ? " statement" : " statements") + " against the source for that. What it reports is listed here, apart from the findings, and each item needs a person's review.", box);
-    button("Review meaning with OpenAI", async () => {
-      const passages = passageList();
-      state("reviewing", "OpenAI is reading " + candidates.length + " statements against " + passages.length + " approved passages…");
-      const reply = await model("review", { statements: candidates.map(({ id, document, text }) => ({ id, document, text })), passages });
-      opinion = { ...reply, candidates, passages };
+// Independent online evidence for one claim. It is shown beside the finding and changes nothing:
+// the approved source stays the authority, and only links the search really returned are listed.
+function onlineEvidence(parent, claim) {
+  if (!has("openai")) return;
+  const found = online.get(claim);
+  if (!found) {
+    const lookup = button("Check public sources", async () => {
+      state("reviewing", "Searching public sources for this claim…");
+      online.set(claim, await model("online", { claim }).catch((error) => ({ failed: error.message })));
       results();
-      const flagged = opinion.kept.filter((item) => item.relation !== "agrees").length;
-      state(flagged ? "approval" : "idle", flagged ? flagged + (flagged === 1 ? " statement" : " statements") + " may change the approved meaning. A person must review " + (flagged === 1 ? "it." : "them.") : "OpenAI found no change of meaning. The findings above are unchanged.");
-    }, box);
+      state("evidence", "Public sources are shown beside the finding. They do not change it.");
+    }, parent);
+    lookup.dataset.online = "ask";
     return;
   }
-  const label = { contradicts: "possible contradiction", changes_meaning: "meaning may have changed" };
-  for (const item of opinion.kept.filter((entry) => entry.relation !== "agrees")) {
-    const statement = opinion.candidates.find((entry) => entry.id === item.statementId), passage = opinion.passages.find((entry) => entry.id === item.passageId);
-    const card = element("article", "", box);
-    card.dataset.aiFinding = item.relation;
-    element("small", "AI finding · " + label[item.relation] + " · " + (item.certain ? "clear from the two quotes" : "uncertain") + " · requires human review", card).dataset.status = item.certain ? "conflict" : "insufficient_evidence";
-    element("p", statement.document + " · " + statement.why.charAt(0).toLowerCase() + statement.why.slice(1), card);
-    const said = element("blockquote", "", card), at = statement.text.toLowerCase().indexOf(item.statementQuote.toLowerCase());
-    if (at >= 0) { said.append(statement.text.slice(0, at)); element("mark", statement.text.slice(at, at + item.statementQuote.length), said); said.append(statement.text.slice(at + item.statementQuote.length)); } else said.textContent = statement.text;
-    element("small", "Approved source", card);
-    const approved = element("blockquote", "", card), from = passage.text.toLowerCase().indexOf(item.approvedQuote.toLowerCase());
-    if (from >= 0) { approved.append(passage.text.slice(0, from)); element("mark", passage.text.slice(from, from + item.approvedQuote.length), approved); approved.append(passage.text.slice(from + item.approvedQuote.length)); } else approved.textContent = passage.text;
-    element("p", item.explanation, card);
+  const box = element("div", "", parent, "studio-online");
+  box.dataset.online = found.failed ? "failed" : found.verdict;
+  if (found.failed) { element("small", "Online evidence · the search did not finish: " + found.failed, box); button("Try again", () => { online.delete(claim); results(); }, box); return; }
+  const verdict = { supported: "public sources say the same", contradicted: "public sources say something different", not_found: "no usable public source found", unclear: "the search gave no clear answer" }[found.verdict];
+  element("small", "Online evidence · " + verdict + " · OpenAI web search (" + found.model + ") in " + seconds(found.ms), box);
+  if (found.summary) element("p", found.summary, box);
+  if (found.note) element("p", found.note, box);
+  for (const source of found.sources) {
+    const link = element("a", source.title + " · " + source.site, box);
+    link.href = source.url; link.target = "_blank"; link.rel = "noopener noreferrer";
   }
-  const flagged = opinion.kept.filter((entry) => entry.relation !== "agrees").length, agreeing = opinion.kept.length - flagged;
-  if (!flagged) element("p", "OpenAI found no statement that changes or contradicts the approved meaning.", box);
-  element("p", "Reported by OpenAI (" + opinion.model + ") in " + seconds(opinion.ms) + " after reading " + opinion.candidates.length + " statements. " + (agreeing ? agreeing + (agreeing === 1 ? " other statement restates" : " other statements restate") + " the source in different words. " : "") + "The highlighted words were found word for word in the documents by this app. " + (opinion.discarded.length ? opinion.discarded.length + (opinion.discarded.length === 1 ? " report was" : " reports were") + " discarded because a quote or figure was not in the documents. " : "") + "These are a model's judgement, not verified findings: they are not counted above and change no status.", box, "studio-source");
+  element("p", (found.sources.length ? "Each link was returned by the search and opened by this app before being listed. " : "") + (found.unopened ? found.unopened + " cited " + (found.unopened === 1 ? "link" : "links") + " could not be opened and " + (found.unopened === 1 ? "is" : "are") + " not shown. " : "") + "Online sources never change a finding or an approved fact. If they disagree with your approved source, that is for a person to look into.", box, "studio-source");
+}
+const place = (d, page) => (d?.type === "pdf" ? "Page " + page : d?.pages[page - 1]?.label || "Section " + page);
+function quote(parent, text, part) {
+  const box = element("blockquote", "", parent), at = text.toLowerCase().indexOf(String(part ?? "").toLowerCase());
+  if (part && at >= 0) { box.append(text.slice(0, at)); element("mark", text.slice(at, at + part.length), box); box.append(text.slice(at + part.length)); }
+  else box.textContent = text;
+}
+function meaningSection() {
+  const check = checks.meaning;
+  if (!full() || !check || check.state === "off") return;
+  const box = element("section", "", view, "studio-opinion");
+  box.id = "ai-meaning";
+  element("h4", "AI findings · meaning and wording", box);
+  element("p", "The rules compare exact values. Whether a sentence changes what the approved source means is a judgement, made here by OpenAI and settled by a person. Nothing in this section changes a rule finding.", box, "studio-source");
+  if (check.state === "running") { const line = element("p", check.text + " · ", box); element("span", "0 s", line).dataset.since = check.since; return; }
+  if (check.state === "failed") {
+    element("p", "The meaning review did not finish: " + check.error + ". The rule findings are unaffected, and this check counts as not done.", box);
+    button("Retry the meaning review", () => runMeaning(scanToken), box);
+    return;
+  }
+  if (recheck) {
+    const flat = (text) => text.replace(/\s+/g, " ").trim();
+    const still = opinion.kept.some((item) => item.relation !== "agrees" && opinion.candidates.some((entry) => entry.id === item.statementId && entry.documentId === recheck.documentId && entry.text.includes(flat(recheck.text))));
+    const note = element("p", still ? "Re-verified: OpenAI read the corrected sentence again and still reports it. It stays open." : "Re-verified: OpenAI read the corrected sentence again and no longer reports it. “" + recheck.text + "”", box, "studio-recheck");
+    note.dataset.recheck = still ? "open" : "cleared";
+    if (!still && !recheck.celebrated) { recheck.celebrated = true; celebrate(); }
+  }
+  const label = { contradicts: "possible contradiction", changes_meaning: "meaning may have changed" };
+  const reports = opinion.kept.filter((entry) => entry.relation !== "agrees");
+  for (const item of reports) {
+    const statement = opinion.candidates.find((entry) => entry.id === item.statementId), passage = opinion.passages.find((entry) => entry.id === item.passageId), key = meaningKey(item);
+    const d = documents.find((entry) => entry.id === statement.documentId), card = element("article", "", box), settled = reviewed.has(key);
+    card.dataset.aiFinding = item.relation;
+    card.dataset.settled = String(settled);
+    element("small", "AI finding · " + label[item.relation] + " · " + (item.certain ? "clear from the two quotes" : "uncertain") + " · " + (settled ? "accepted as written by the reviewer" : "requires human review"), card).dataset.status = settled ? "verified" : item.certain ? "conflict" : "insufficient_evidence";
+    element("p", statement.document + " · " + place(d, statement.page) + " · " + statement.why, card);
+    quote(card, statement.text, item.statementQuote);
+    element("small", "Approved source", card);
+    quote(card, passage.text, item.approvedQuote);
+    element("p", item.explanation, card);
+    const row = element("div", "", card, "studio-actions");
+    if (settled) { button("Reopen", () => { reviewed.delete(key); results(); }, row); continue; }
+    const fix = rewrites.get(key);
+    if (!fix) onlineEvidence(online.has(statement.text) ? card : row, statement.text);
+    if (!fix) {
+      button("Suggest a correction", async () => {
+        state("reviewing", "OpenAI is rewording the sentence to match the approved source…");
+        rewrites.set(key, await model("rewrite", { statement: statement.text, passage: passage.text }));
+        results();
+        state("approval", rewrites.get(key).rewrite ? "Review the suggested wording, then apply it." : "No safe rewording was produced. Edit the sentence yourself.");
+      }, row);
+      button("Accept as written", () => {
+        reviewed.set(key, "accepted");
+        reviewLog.push({ finding: { id: "ai_" + key, documentId: statement.documentId, excerpt: statement.text, source: "AI finding · meaning" }, decision: "accepted as written" });
+        results();
+      }, row);
+      continue;
+    }
+    row.remove();
+    element("del", statement.text, card);
+    const proposed = element("ins", fix.rewrite || statement.text, card);
+    const field = element("label", "Corrected wording", card), edit = element("textarea", "", field);
+    edit.value = fix.rewrite || statement.text;
+    edit.oninput = () => { proposed.textContent = edit.value; };
+    element("p", fix.rewrite ? "Suggested by OpenAI (" + fix.model + "). It uses no figure that is not in the two sentences above. Applying it changes the working copy, then the rules and the meaning review run again." : "OpenAI's rewording was withheld because it " + fix.problem + ". Edit the sentence yourself.", card, "studio-source");
+    const apply = element("div", "", card, "studio-actions");
+    button("Apply and re-verify", async () => {
+      const text = edit.value.replace(/\s+/g, " ").trim();
+      if (!text || text === statement.text) throw Error("Change the wording before applying it.");
+      const finding = { id: "ai_" + key, documentId: statement.documentId, page: statement.page, excerpt: statement.raw, source: "AI finding · meaning" };
+      documents = await engine.applyFix({ documents, finding, replacementText: text });
+      reviewLog.push({ finding, replacement: text, decision: "approved" });
+      rewrites.delete(key);
+      recheck = { documentId: statement.documentId, text };
+      await scan();
+    }, apply, true);
+    button("Cancel", () => { rewrites.delete(key); results(); }, apply);
+  }
+  const agreeing = opinion.kept.length - reports.length;
+  if (!reports.length) element("p", "OpenAI found no statement that changes or contradicts the approved meaning.", box);
+  if (opinion.model && opinion.candidates.length) element("p", "Reported by OpenAI (" + opinion.model + ") in " + seconds(opinion.ms) + " after reading " + opinion.candidates.length + " statements. " + (agreeing ? agreeing + (agreeing === 1 ? " other statement restates" : " other statements restate") + " the source in different words. " : "") + "The highlighted words were found word for word in the documents by this app. " + (opinion.discarded.length ? opinion.discarded.length + (opinion.discarded.length === 1 ? " report was" : " reports were") + " discarded because a quote or figure was not in the documents. " : "") + "A model can miss a change or report a harmless one.", box, "studio-source");
+}
+function visualSection() {
+  const check = checks.visual, look = images.find((i) => i.id === visualReference);
+  if (!full() || !check || check.state === "off" || !look) return;
+  const box = element("section", "", view, "studio-opinion");
+  box.id = "ai-visual";
+  element("h4", "AI findings · visual comparison", box);
+  element("p", "The rules read text and cannot compare pictures. Gemini looked at each image beside the approved reference. Every difference shows the two regions cut from your own files, and a person decides whether it matters.", box, "studio-source");
+  if (check.state === "running") { const line = element("p", check.text + " · ", box); element("span", "0 s", line).dataset.since = check.since; }
+  for (const image of images.filter((i) => i.role === "content")) {
+    if (image.compareError) {
+      element("p", image.file.name + " was not compared: " + image.compareError + " This check counts as not done.", box);
+      button("Retry the comparison", () => runVisual(scanToken, look, images.filter((i) => i.role === "content")), box);
+      continue;
+    }
+    const v = image.comparison;
+    if (!v) continue;
+    element("p", image.file.name + " against " + look.file.name + " · Gemini (" + v.model + ") in " + seconds(v.ms) + (v.tried?.length ? ", after " + v.tried.length + " busy " + (v.tried.length === 1 ? "model" : "models") : "") + (v.comparable ? "" : " · Gemini could not treat these as two versions of one design: " + v.notes), box, "studio-source");
+    const pair = element("div", "", box, "studio-pair"), sheets = {};
+    const ready = [["reference", look.file], ["candidate", image.file]].map(([side, file]) => new Promise((done) => {
+      const figure = element("figure", "", pair), sheet = element("canvas", "", figure), picture = new Image();
+      element("figcaption", (side === "reference" ? "Approved reference · " : "To check · ") + file.name, figure);
+      sheet.setAttribute("role", "img");
+      sheet.setAttribute("aria-label", (side === "reference" ? "Approved reference" : "Image to check") + " with numbered regions");
+      picture.onload = () => {
+        sheet.width = picture.naturalWidth; sheet.height = picture.naturalHeight;
+        const ctx = sheet.getContext("2d");
+        ctx.drawImage(picture, 0, 0);
+        sheets[side] = { picture, width: sheet.width, height: sheet.height };
+        v.differences.forEach((difference, index) => {
+          const region = difference[side + "Box"];
+          if (!region) return;
+          const [y0, x0, y1, x1] = region.map((value, i) => (value / 1000) * (i % 2 ? sheet.width : sheet.height)), size = Math.max(18, sheet.width / 34);
+          ctx.lineWidth = Math.max(3, sheet.width / 260); ctx.strokeStyle = "#ffd84d"; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+          ctx.fillStyle = "#ffd84d"; ctx.fillRect(x0, y0, size * 1.2, size * 1.2);
+          ctx.fillStyle = "#1a1626"; ctx.font = "700 " + size + "px sans-serif"; ctx.textBaseline = "top"; ctx.fillText(String(index + 1), x0 + size * 0.3, y0 + size * 0.1);
+        });
+        URL.revokeObjectURL(picture.src);
+        done();
+      };
+      picture.onerror = done;
+      picture.src = URL.createObjectURL(file);
+    }));
+    v.differences.forEach((difference, index) => {
+      const key = "v|" + image.id + "|" + index, settled = reviewed.has(key), card = element("article", "", box);
+      card.dataset.aiFinding = "visual";
+      card.dataset.settled = String(settled);
+      element("small", "AI finding " + (index + 1) + " · " + difference.aspect + " · " + difference.severity + " · " + (difference.certain ? "plainly visible" : "uncertain") + " · " + (settled ? "accepted by the reviewer" : "requires human review"), card).dataset.status = settled ? "verified" : difference.certain ? "conflict" : "insufficient_evidence";
+      const crops = element("div", "", card, "studio-crops");
+      for (const side of ["reference", "candidate"]) {
+        const cell = element("figure", "", crops), crop = element("canvas", "", cell);
+        element("figcaption", (side === "reference" ? "Approved: " : "To check: ") + difference[side], cell);
+        Promise.all(ready).then(() => {
+          const region = difference[side + "Box"], sheet = sheets[side];
+          if (!region || !sheet) { crop.replaceWith(Object.assign(document.createElement("p"), { textContent: "No region given for this image." })); return; }
+          const pad = 12, y0 = Math.max(0, (region[0] / 1000) * sheet.height - pad), x0 = Math.max(0, (region[1] / 1000) * sheet.width - pad), y1 = Math.min(sheet.height, (region[2] / 1000) * sheet.height + pad), x1 = Math.min(sheet.width, (region[3] / 1000) * sheet.width + pad);
+          crop.width = x1 - x0; crop.height = y1 - y0;
+          const ctx = crop.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(sheet.picture, x0, y0, crop.width, crop.height, 0, 0, crop.width, crop.height);
+          if (difference.aspect === "colour") {
+            // Measured here from the pixels, not taken from the model.
+            const data = ctx.getImageData(0, 0, crop.width, crop.height).data;
+            let r = 0, g = 0, b = 0;
+            for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i + 1]; b += data[i + 2]; }
+            const hex = "#" + [r, g, b].map((sum) => Math.round(sum / (data.length / 4)).toString(16).padStart(2, "0")).join("");
+            element("span", "average colour measured in this browser · " + hex, cell, "studio-swatch").style.setProperty("--swatch", hex);
+          }
+        });
+      }
+      const row = element("div", "", card, "studio-actions");
+      if (settled) button("Reopen", () => { reviewed.delete(key); results(); }, row);
+      else button("Accept this difference", () => {
+        reviewed.set(key, "accepted");
+        reviewLog.push({ finding: { id: "ai_" + key, documentId: image.id, excerpt: difference.candidate, source: "AI finding · visual · " + image.file.name }, decision: "accepted" });
+        results();
+      }, row);
+    });
+    if (!v.differences.length && v.comparable) element("p", "Gemini saw no difference from the approved reference.", box);
+    if (v.differences.length) element("p", "An image cannot be corrected here. Replace the file and scan again, or accept each difference.", box, "studio-source");
+  }
 }
 // Would this wording fix the finding? Apply it to a copy and let the engine scan the copy.
 async function wordingPasses(f, text) {
@@ -703,19 +1025,48 @@ async function wordingPasses(f, text) {
 }
 function factLabel(fact){return [fact.scope.plan || fact.subject,fact.attribute,engine.describeFact(fact)].join(" · ")}
 let factIndex = 0;
+function footer(row = actions()) {
+  button("Reset workspace",()=>{reset();setup()},row);
+  button(
+    "Review approved source",
+    () => {
+      verification = undefined;
+      onboard();
+    },
+    row,
+  );
+}
+function report(findings) {
+  const items = full() ? openItems(findings) : null;
+  return { facts, result, reviewLog, question, verification, ...(items ? {
+    readiness: { openItems: items.open, ruleFindings: items.rules.length, aiMeaningFindingsOpen: items.meaning.length, aiVisualFindingsOpen: items.visual.length, checksNotFinished: items.failed, checksOff: items.off, imagesNotRead: items.unread.map((i) => i.file.name), documentsNotChecked: items.unreadable.map((d) => d.name) },
+    models: { roles: caps, geminiReadings: [...readings].map(([documentId, r]) => ({ documentId, model: r.model, ms: r.ms, claims: r.claims, dropped: r.dropped })), openaiMeaningReview: opinion && { model: opinion.model, statementsRead: opinion.candidates.length, findings: opinion.kept.map((item) => ({ ...item, reviewerDecision: reviewed.get(meaningKey(item)) ?? "open" })), discarded: opinion.discarded }, geminiVisualComparisons: images.filter((i) => i.comparison).map((i) => ({ image: i.file.name, reference: images.find((x) => x.id === i.comparedWith)?.file.name, model: i.comparison.model, differences: i.comparison.differences.map((d, index) => ({ ...d, reviewerDecision: reviewed.get("v|" + i.id + "|" + index) ?? "open" })) })), slideDecks: [...decks].map(([documentId, d]) => ({ documentId, slides: d.slides, picturesNotAnalysed: d.pictures })), openaiExplanations: [...notes].map(([findingId, n]) => ({ findingId, ...n })), openaiReply: draft },
+  } : {}) };
+}
 function results() {
+  screen = "results";
   clear();
   const findings = result.findings,
     issues = findings.filter((f) =>
       ["conflict", "outdated"].includes(f.status),
     );
-  state(
+  if (full()) settle(openItems(findings));
+  else state(
     issues.length ? "conflict" : "idle",
     issues.length
       ? issues.length + " findings need review."
       : "Scan complete. Inspect the evidence or verify an answer.",
   );
   roles();
+  if (full()) readiness(openItems(findings));
+  if (!source) {
+    // Images only: there is no text source, so the screen is the visual comparison and nothing else.
+    visualSection();
+    const row = actions();
+    button("Export report", () => download("preflight-report.json", JSON.stringify(report(findings), null, 2), "application/json"), row);
+    footer(row);
+    return;
+  }
   element("h3", "Content impact map");
   let activeFact = facts[0];
   if (facts.length > 1) {
@@ -766,24 +1117,23 @@ function results() {
       entry?.status ??
       (typeof entry === "string" ? entry : list[0]?.status) ??
       "No status supplied";
-    const shown = facts.length ? status.replaceAll("_", " ") : d.id === source ? "approved source" : "no rule applies";
+    const statusText = facts.length ? status.replaceAll("_", " ") : d.id === source ? "approved source" : "no rule applies";
     const b = button(
-      d.name,
+      shown(d),
       () => {
         selected = d.id;
         results();
       },
       branches,
     );
-    element("small", shown, b).dataset.status = status;
+    element("small", statusText, b).dataset.status = status;
     b.setAttribute("aria-pressed", String(selected === d.id));
     thumbnail(d, b);
   }
   sameValueOtherSubject(findings);
-  secondOpinion(findings);
   if (selected) {
     const d = documents.find((d) => d.id === selected);
-    element("h3", d.name);
+    element("h3", shown(d));
     state("evidence", "Inspect the source and approved excerpts.");
     const list = associated.filter((f) => f.documentId === selected).sort((a,b)=>severity.indexOf(a.status)-severity.indexOf(b.status));
     if (!list.length) {
@@ -805,6 +1155,7 @@ function results() {
       element("small", "Approved source excerpt");
       element("blockquote", f.approvedExcerpt || "No excerpt supplied");
       element("p", f.reason);
+      if (full() && f.excerpt && ["conflict", "outdated", "insufficient_evidence"].includes(f.status)) onlineEvidence(view, f.excerpt);
       const note = notes.get(f.id);
       let useWording = null;
       if (has("openai") && ["conflict", "outdated", "insufficient_evidence"].includes(f.status)) {
@@ -887,8 +1238,12 @@ function results() {
       }
     }
   }
+  meaningSection();
+  visualSection();
   const label = element("label", "Verify an answer"),
     q = element("input", "", label);
+  q.onfocus = () => pip3d?.setState("curious");
+  q.onblur = () => pip3d?.setState(PIP_STATE[dialog.dataset.state] ?? "idle");
   q.placeholder = "Ask about an approved fact";
   q.value = question;
   q.oninput = () => {
@@ -955,7 +1310,7 @@ function results() {
       element(
         "blockquote",
         [
-          c.role, doc?.name, c.workingCopy ? "Corrected working copy" : "",
+          c.role, shown(doc), c.workingCopy ? "Corrected working copy" : "",
           doc?.type==="pdf" ? "Page "+c.page : doc?.pages[c.page-1]?.label || "Section "+c.page,
           value(c.excerpt ?? c),
         ]
@@ -993,11 +1348,7 @@ function results() {
     () =>
       download(
         "preflight-report.json",
-        JSON.stringify(
-          { facts, result, reviewLog, question, verification, ...(caps && "gemini" in caps ? { models: { roles: caps, geminiReadings: [...readings].map(([documentId, r]) => ({ documentId, model: r.model, ms: r.ms, claims: r.claims, dropped: r.dropped })), openaiSecondOpinion: opinion, openaiExplanations: [...notes].map(([findingId, n]) => ({ findingId, ...n })), openaiReply: draft } } : {}) },
-          null,
-          2,
-        ),
+        JSON.stringify(report(findings), null, 2),
         "application/json",
       ),
     row,
@@ -1014,15 +1365,7 @@ function results() {
     );
   }
   for(const doc of documents.filter(d=>d.revision>0))button("Download correction list · "+doc.name,()=>save(engine.exportCorrections(doc)),row);
-  button("Reset workspace",()=>{reset();setup()},row);
-  button(
-    "Review approved source",
-    () => {
-      verification = undefined;
-      onboard();
-    },
-    row,
-  );
+  footer(row);
 }
 function save(file){download(file.filename,file.content,file.mimeType)}
 function download(name, text, type) {
@@ -1044,10 +1387,10 @@ document.addEventListener(
     const want = link.dataset.workspace;
     const demo = want === "posters" ? posters : want === "sample" ? sample : null;
     capabilities().then(() => {
-      if (demo && (documents.length || visualCheck) && mode !== want) run(demo);
-      else if (visualCheck) visual();
+      void mountOriginalPip();
+      if (demo && (documents.length || images.length) && mode !== want) run(demo);
       else if (result) results();
-      else if (documents.length) onboard();
+      else if (documents.length || images.length) (screen === "setup" ? setup : onboard)();
       else {
         setup();
         if (demo) run(demo);

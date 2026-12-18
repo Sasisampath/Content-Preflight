@@ -1,7 +1,7 @@
 // node --test server/   — checks on model output, with made-up model replies. No network.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkComparison, checkExplanation, checkReading, checkReview, checkRoute, quoted, unsupportedFigures } from './validate.mjs';
+import { checkOnline, checkComparison, checkExplanation, checkReading, checkReview, checkRoute, quoted, unsupportedFigures } from './validate.mjs';
 
 test('a quote must really be in the text', () => {
   assert.equal(quoted('starts 11 am', 'Halcyon Summit\nStarts  11 AM'), true);
@@ -78,4 +78,19 @@ test('a routed question must name a real fact', () => {
   assert.equal(checkRoute({ factId: 'f2', question: 'When?' }, list), null);
   assert.equal(checkRoute({ factId: 'f1', question: 'The answer is 15 January' }, list), null);
   assert.equal(checkRoute({ factId: null, question: null }, list), null);
+});
+test('online evidence needs a real link that opened; a verdict without one is not accepted', () => {
+  const sources = [{ url: 'https://example.org/a', title: 'A', site: 'example.org' }, { url: 'https://example.org/b', title: 'B', site: 'example.org' }];
+  const ok = checkOnline({ text: 'SUPPORTED: Public sources give the same height. ([example.org](https://example.org/a))', sources }, { 'https://example.org/a': true });
+  assert.equal(ok.verdict, 'supported');
+  assert.equal(ok.sources.length, 1);
+  assert.equal(ok.unopened, 1);
+  assert.equal(ok.summary.includes('example.org'), false);
+  const none = checkOnline({ text: 'CONTRADICTED: Sources say otherwise.', sources: [] }, {});
+  assert.equal(none.verdict, 'not_found');
+  assert.equal(none.sources.length, 0);
+  assert.match(none.note, /not accepted/);
+  assert.equal(checkOnline({ text: 'SUPPORTED: yes', sources }, {}).verdict, 'not_found');
+  assert.equal(checkOnline({ text: 'NOT FOUND: internal policy.', sources }, { 'https://example.org/a': true }).sources.length, 0);
+  assert.equal(checkOnline({ text: 'Probably true.', sources: [] }, {}).verdict, 'unclear');
 });

@@ -21,6 +21,12 @@ You can also choose **Upload documents** and use your own PDF, HTML or text file
 
 A model never changes an engine status. Its quotes are checked against the documents, its rewordings and replies are checked by the engine, and every AI finding is shown apart and marked for human review. See `presentation-kit/5-ai-roles.md`.
 
+## One workflow
+
+Add approved references, add content to check, scan. The app picks the checks the content calls for (fixed rules, meaning, visuals), says which will run before it starts, and ends with one publication-readiness verdict that counts rule findings and unsettled AI findings alike.
+
+Supported files: PDF with a text layer, PowerPoint `.pptx` (slide text and slide numbers only), HTML, plain text; and, with the Gemini key, PNG, JPEG and WebP images.
+
 ## Run it
 
 ```bash
@@ -37,7 +43,7 @@ npm start                    # http://127.0.0.1:4177
 
 ```bash
 npm test                              # 10 model assertions
-npm run test:server                   # 7 checks on model output (no network)
+npm run test:server                   # 8 checks on model output (no network)
 npm test --prefix packages/preflight-engine   # 57 engine tests
 npm run test:browser                  # 22 browser tests, no keys needed
 npm run test:models                   # 6 browser tests against the real APIs; needs both keys

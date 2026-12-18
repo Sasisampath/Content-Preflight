@@ -97,3 +97,18 @@ export function checkRoute(raw, facts) {
   if (!fact || !question || !/\?$/.test(question)) return null;
   return { factId: fact.id, question };
 }
+
+/**
+ * Online evidence. A verdict counts only when the search returned at least one real link that this
+ * server could open; otherwise it is "not found". Links and sentences are not invented or repaired.
+ */
+export function checkOnline(raw, opened) {
+  const text = squash(raw?.text).replace(/\(\[[^\]]*\]\([^)]*\)\)|\[[^\]]*\]\([^)]*\)/g, '').replace(/\s+([.,;])/g, '$1').trim();
+  const label = /^(SUPPORTED|CONTRADICTED|NOT FOUND)\s*[:.\-–—]?\s*/i.exec(text);
+  const sources = (Array.isArray(raw?.sources) ? raw.sources : []).map((source) => ({ ...source, opened: Boolean(opened?.[source.url]) }));
+  const usable = sources.filter((source) => source.opened);
+  let verdict = !label ? 'unclear' : label[1].toUpperCase() === 'SUPPORTED' ? 'supported' : label[1].toUpperCase() === 'CONTRADICTED' ? 'contradicted' : 'not_found';
+  let note = null;
+  if ((verdict === 'supported' || verdict === 'contradicted') && !usable.length) { note = 'The search gave a verdict but no link that could be opened, so it is not accepted.'; verdict = 'not_found'; }
+  return { verdict, summary: verdict === 'not_found' && note ? '' : label ? text.slice(label[0].length) : text, sources: verdict === 'not_found' ? [] : usable, unopened: sources.length - usable.length, note };
+}

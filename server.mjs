@@ -4,8 +4,8 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { loadEnv } from './server/env.mjs';
-import { ProviderError, geminiCompare, geminiRead, openaiDraft, openaiExplain, openaiReview, openaiRoute, pickModels } from './server/providers.mjs';
-import { checkComparison, checkExplanation, checkReading, checkReview, checkRoute } from './server/validate.mjs';
+import { ProviderError, geminiCompare, geminiRead, openaiDraft, openaiExplain, openaiOnline, openaiReview, openaiRewrite, openaiRoute, pickModels } from './server/providers.mjs';
+import { unsupportedFigures, checkOnline, checkComparison, checkExplanation, checkReading, checkReview, checkRoute } from './server/validate.mjs';
 
 const keys = loadEnv();
 const root = resolve('public-build'), port = Number(process.env.PORT) || 4177;
@@ -25,22 +25,27 @@ const need = (provider) => { if (!capabilities()[provider].available) throw Obje
 // Gemini models are sometimes busy, slow or out of quota for a while. Work down the list of
 // models this key offers, and start next time from the one that answered.
 let geminiOrder = [models.gemini, ...(models.geminiFallbacks ?? [])].filter(Boolean);
+const GEMINI_ATTEMPTS = 4; // with per-request timeouts this bounds a read at about 100 s and a comparison at about 140 s
 async function gemini(call) {
   let last;
-  for (const model of [...geminiOrder]) {
+  const tried = [];
+  for (const model of geminiOrder.slice(0, GEMINI_ATTEMPTS)) {
     try {
       const result = await call(model);
       geminiOrder = [model, ...geminiOrder.filter((id) => id !== model)];
-      return result;
+      return { ...result, tried };
     } catch (error) {
       last = error;
       if (!(error instanceof ProviderError) || ![404, 429, 500, 503, 504].includes(error.status)) throw error;
+      tried.push(model);
+      // A model that just failed goes to the back, so the next request does not wait on it again.
+      geminiOrder = [...geminiOrder.filter((id) => id !== model), model];
       console.log('          Gemini ' + model + ' unavailable (' + error.status + '), trying the next model');
     }
   }
-  throw new ProviderError('Gemini', last.status, 'none of this key\'s models answered (last: ' + last.message.replace(/^Gemini: /, '') + '). Free-tier keys are often busy; try again in a minute.');
+  throw new ProviderError('Gemini', last.status, 'did not answer after trying ' + tried.length + ' models (last: ' + last.message.replace(/^Gemini: /, '') + '). Nothing was changed; you can retry.');
 }
-const meta = (provider, result) => ({ provider, model: result.model, ms: result.ms });
+const meta = (provider, result) => ({ provider, model: result.model, ms: result.ms, ...(result.tried?.length ? { tried: result.tried } : {}) });
 
 const api = {
   async read(input) {
@@ -62,6 +67,27 @@ const api = {
     if (!statements.length || !passages.length) return { kept: [], discarded: [], reviewed: 0, provider: 'OpenAI', model: models.openai, ms: 0 };
     const result = await openaiReview({ key: keys.openai, model: models.openai, statements, passages });
     return { ...checkReview(result.raw, statements, passages), reviewed: statements.length, ...meta('OpenAI', result) };
+  },
+  async rewrite(input) {
+    need('openai');
+    const statement = String(input.statement || '').slice(0, 600), passage = String(input.passage || '').slice(0, 600);
+    const result = await openaiRewrite({ key: keys.openai, model: models.openai, statement, passage });
+    const rewrite = String(result.raw.rewrite || '').replace(/\s+/g, ' ').trim();
+    const stray = unsupportedFigures(rewrite, [statement, passage]);
+    return { rewrite: stray.length || !rewrite ? null : rewrite, problem: !rewrite ? 'empty rewrite' : stray.length ? 'used a figure that is in neither text: ' + stray.join(', ') : null, ...meta('OpenAI', result) };
+  },
+  async online(input) {
+    need('openai');
+    const claim = String(input.claim || '').replace(/["\n\r]/g, ' ').slice(0, 500);
+    if (claim.split(' ').length < 3) throw Object.assign(Error('The claim is too short to search for.'), { status: 400 });
+    const result = await openaiOnline({ key: keys.openai, model: models.openai, claim });
+    // Open each cited page from here, so a link that does not exist is never shown as evidence.
+    const opened = {};
+    await Promise.all(result.sources.map(async (source) => {
+      try { const page = await fetch(source.url, { redirect: 'follow', signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; ContentPreflight-local/1.0)', accept: 'text/html,*/*' } }); opened[source.url] = page.status < 400 || page.status === 403 || page.status === 429; await page.body?.cancel(); }
+      catch { opened[source.url] = false; }
+    }));
+    return { ...checkOnline(result, opened), searched: result.searched, ...meta('OpenAI', result) };
   },
   async explain(input) {
     need('openai');
