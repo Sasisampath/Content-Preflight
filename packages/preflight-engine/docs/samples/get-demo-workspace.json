@@ -1,0 +1,19 @@
+{
+  "documents": "[7 documents, see ingest.documents.json]",
+  "approvedFacts": "[31 facts, see approved-facts.json]",
+  "suggestedQuestion": "How much does the Growth plan cost when billed monthly?",
+  "authoritativeDocumentId": "doc_2csnc24skbw_1cw0fafryka",
+  "sampleQuestions": [
+    "How much does the Growth plan cost when billed monthly?",
+    "How much does the Starter plan cost?",
+    "Is single sign-on available on the Starter plan?",
+    "How many users does the Growth plan include?",
+    "When does early-bird registration close?",
+    "When will Legacy API v1 be retired?",
+    "How quickly does support respond to Enterprise customers with a critical issue?",
+    "How much did the Growth plan cost before October 2026?",
+    "How much does it cost?",
+    "What is the refund policy?"
+  ],
+  "asOf": "2026-12-17"
+}

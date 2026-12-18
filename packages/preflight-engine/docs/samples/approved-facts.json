@@ -1,0 +1,674 @@
+[
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 2,
+      "excerpt": "The Starter plan costs $19 per user per month when billed monthly."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "pricing",
+    "subject": "Tessera Relay",
+    "attribute": "Price",
+    "key": "price",
+    "value": 19,
+    "unit": "USD",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Starter",
+      "currency": "USD",
+      "billingPeriod": "monthly",
+      "per": "month",
+      "perUnit": "user"
+    },
+    "id": "fact_1jt72895h6u"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 2,
+      "excerpt": "The Starter plan costs $15 per user per month when billed annually."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "pricing",
+    "subject": "Tessera Relay",
+    "attribute": "Price",
+    "key": "price",
+    "value": 15,
+    "unit": "USD",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Starter",
+      "currency": "USD",
+      "billingPeriod": "annual",
+      "per": "month",
+      "perUnit": "user"
+    },
+    "id": "fact_v2sthqpmbj"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 2,
+      "excerpt": "The Growth plan costs $49 per user per month when billed monthly."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "pricing",
+    "subject": "Tessera Relay",
+    "attribute": "Price",
+    "key": "price",
+    "value": 49,
+    "unit": "USD",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Growth",
+      "currency": "USD",
+      "billingPeriod": "monthly",
+      "per": "month",
+      "perUnit": "user"
+    },
+    "id": "fact_2fuidc7gxaj"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 2,
+      "excerpt": "The Growth plan costs $39 per user per month when billed annually."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "pricing",
+    "subject": "Tessera Relay",
+    "attribute": "Price",
+    "key": "price",
+    "value": 39,
+    "unit": "USD",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Growth",
+      "currency": "USD",
+      "billingPeriod": "annual",
+      "per": "month",
+      "perUnit": "user"
+    },
+    "id": "fact_4dzfwq77xj"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 2,
+      "excerpt": "The Enterprise plan costs $89 per user per month and is billed annually."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "pricing",
+    "subject": "Tessera Relay",
+    "attribute": "Price",
+    "key": "price",
+    "value": 89,
+    "unit": "USD",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Enterprise",
+      "currency": "USD",
+      "billingPeriod": "annual",
+      "per": "month",
+      "perUnit": "user"
+    },
+    "id": "fact_12hmi8as73s"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 2,
+      "excerpt": "In the European Union, the Growth plan costs €45 per user per month when billed monthly."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "pricing",
+    "subject": "Tessera Relay",
+    "attribute": "Price",
+    "key": "price",
+    "value": 45,
+    "unit": "EUR",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Growth",
+      "currency": "EUR",
+      "billingPeriod": "monthly",
+      "per": "month",
+      "perUnit": "user"
+    },
+    "id": "fact_1qbdaic0zqo"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 2,
+      "excerpt": "Until 30 September 2026, the Growth plan was $45 per user per month when billed monthly."
+    },
+    "effectiveDate": null,
+    "effectiveUntil": "2026-09-30",
+    "category": "pricing",
+    "subject": "Tessera Relay",
+    "attribute": "Price",
+    "key": "price",
+    "value": 45,
+    "unit": "USD",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Growth",
+      "currency": "USD",
+      "billingPeriod": "monthly",
+      "per": "month",
+      "perUnit": "user"
+    },
+    "id": "fact_1wa72hd4jl2"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 3,
+      "excerpt": "The Starter plan includes up to 5 users and 10 GB of storage."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "limit",
+    "subject": "Tessera Relay",
+    "attribute": "User limit",
+    "key": "limit:user",
+    "value": 5,
+    "unit": "user",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Starter"
+    },
+    "id": "fact_1f39m71a512"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 3,
+      "excerpt": "The Starter plan includes up to 5 users and 10 GB of storage."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "limit",
+    "subject": "Tessera Relay",
+    "attribute": "Storage limit",
+    "key": "limit:storage",
+    "value": 10,
+    "unit": "GB",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Starter"
+    },
+    "id": "fact_ybk0gnkzzw"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 3,
+      "excerpt": "The Growth plan includes up to 50 users, 100 GB of storage and 10,000 API calls per month."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "limit",
+    "subject": "Tessera Relay",
+    "attribute": "User limit",
+    "key": "limit:user",
+    "value": 50,
+    "unit": "user",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Growth"
+    },
+    "id": "fact_1h0ikm8a678"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 3,
+      "excerpt": "The Growth plan includes up to 50 users, 100 GB of storage and 10,000 API calls per month."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "limit",
+    "subject": "Tessera Relay",
+    "attribute": "Storage limit",
+    "key": "limit:storage",
+    "value": 100,
+    "unit": "GB",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Growth"
+    },
+    "id": "fact_b420iyh4se"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 3,
+      "excerpt": "The Growth plan includes up to 50 users, 100 GB of storage and 10,000 API calls per month."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "limit",
+    "subject": "Tessera Relay",
+    "attribute": "API call limit",
+    "key": "limit:api call",
+    "value": 10000,
+    "unit": "api call",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Growth",
+      "per": "month"
+    },
+    "id": "fact_2bh5o4ulrwm"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 3,
+      "excerpt": "The Enterprise plan includes unlimited users, 1 TB of storage and 100,000 API calls per month."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "limit",
+    "subject": "Tessera Relay",
+    "attribute": "User limit",
+    "key": "limit:user",
+    "value": "unlimited",
+    "unit": "user",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Enterprise"
+    },
+    "id": "fact_2g8ve3ymkj1"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 3,
+      "excerpt": "The Enterprise plan includes unlimited users, 1 TB of storage and 100,000 API calls per month."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "limit",
+    "subject": "Tessera Relay",
+    "attribute": "Storage limit",
+    "key": "limit:storage",
+    "value": 1000,
+    "unit": "GB",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Enterprise"
+    },
+    "id": "fact_8w6dv2wnkv"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 3,
+      "excerpt": "The Enterprise plan includes unlimited users, 1 TB of storage and 100,000 API calls per month."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "limit",
+    "subject": "Tessera Relay",
+    "attribute": "API call limit",
+    "key": "limit:api call",
+    "value": 100000,
+    "unit": "api call",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Enterprise",
+      "per": "month"
+    },
+    "id": "fact_qbm9ktwpog"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 4,
+      "excerpt": "Single sign-on (SSO) is available on the Growth and Enterprise plans."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "feature",
+    "subject": "Tessera Relay",
+    "attribute": "Single sign-on (SSO)",
+    "key": "feature:single sign-on",
+    "value": true,
+    "unit": null,
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Growth"
+    },
+    "aliases": [
+      "Single sign-on (SSO)",
+      "Single sign-on",
+      "SSO"
+    ],
+    "id": "fact_pqeg7wuzzl"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 4,
+      "excerpt": "Single sign-on (SSO) is available on the Growth and Enterprise plans."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "feature",
+    "subject": "Tessera Relay",
+    "attribute": "Single sign-on (SSO)",
+    "key": "feature:single sign-on",
+    "value": true,
+    "unit": null,
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Enterprise"
+    },
+    "aliases": [
+      "Single sign-on (SSO)",
+      "Single sign-on",
+      "SSO"
+    ],
+    "id": "fact_aub8og7x39"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 4,
+      "excerpt": "It is not available on the Starter plan."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "feature",
+    "subject": "Tessera Relay",
+    "attribute": "Single sign-on (SSO)",
+    "key": "feature:single sign-on",
+    "value": false,
+    "unit": null,
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Starter"
+    },
+    "aliases": [
+      "Single sign-on (SSO)",
+      "Single sign-on",
+      "SSO"
+    ],
+    "id": "fact_14gskqu5bie"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 4,
+      "excerpt": "Audit log export is available only on the Enterprise plan."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "feature",
+    "subject": "Tessera Relay",
+    "attribute": "Audit log export",
+    "key": "feature:audit log export",
+    "value": true,
+    "unit": null,
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Enterprise"
+    },
+    "aliases": [
+      "Audit log export"
+    ],
+    "id": "fact_sv9oyw1px"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 4,
+      "excerpt": "Audit log export is available only on the Enterprise plan."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "feature",
+    "subject": "Tessera Relay",
+    "attribute": "Audit log export",
+    "key": "feature:audit log export",
+    "value": false,
+    "unit": null,
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Starter"
+    },
+    "aliases": [
+      "Audit log export"
+    ],
+    "id": "fact_pe9w8qs2v4"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 4,
+      "excerpt": "Audit log export is available only on the Enterprise plan."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "feature",
+    "subject": "Tessera Relay",
+    "attribute": "Audit log export",
+    "key": "feature:audit log export",
+    "value": false,
+    "unit": null,
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Growth"
+    },
+    "aliases": [
+      "Audit log export"
+    ],
+    "id": "fact_2f7mufrjgre"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 4,
+      "excerpt": "API access is available on the Growth and Enterprise plans."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "feature",
+    "subject": "Tessera Relay",
+    "attribute": "API access",
+    "key": "feature:api access",
+    "value": true,
+    "unit": null,
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Growth"
+    },
+    "aliases": [
+      "API access"
+    ],
+    "id": "fact_23emc2w3dg5"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 4,
+      "excerpt": "API access is available on the Growth and Enterprise plans."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "feature",
+    "subject": "Tessera Relay",
+    "attribute": "API access",
+    "key": "feature:api access",
+    "value": true,
+    "unit": null,
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Enterprise"
+    },
+    "aliases": [
+      "API access"
+    ],
+    "id": "fact_27k5ukvxw00"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 4,
+      "excerpt": "It is not available on the Starter plan."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "feature",
+    "subject": "Tessera Relay",
+    "attribute": "API access",
+    "key": "feature:api access",
+    "value": false,
+    "unit": null,
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Starter"
+    },
+    "aliases": [
+      "API access"
+    ],
+    "id": "fact_27ue9md9yys"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 5,
+      "excerpt": "Starter customers receive a first response within 2 business days."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "support",
+    "subject": "Tessera Relay",
+    "attribute": "First response time",
+    "key": "support:first_response",
+    "value": 2,
+    "unit": "business_day",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Starter"
+    },
+    "id": "fact_1crl1tbqb46"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 5,
+      "excerpt": "Growth customers receive a first response within 8 business hours."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "support",
+    "subject": "Tessera Relay",
+    "attribute": "First response time",
+    "key": "support:first_response",
+    "value": 8,
+    "unit": "business_hour",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Growth"
+    },
+    "id": "fact_skeu50ru8s"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 5,
+      "excerpt": "Enterprise customers receive a first response within 1 hour for critical issues."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "support",
+    "subject": "Tessera Relay",
+    "attribute": "First response time",
+    "key": "support:first_response",
+    "value": 1,
+    "unit": "hour",
+    "scope": {
+      "product": "Tessera Relay",
+      "plan": "Enterprise",
+      "severity": "critical"
+    },
+    "id": "fact_ib6mi7xmhn"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 6,
+      "excerpt": "Tessera Connect 2027 takes place on 9–11 March 2027 in Lisbon."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "date",
+    "subject": "Tessera Connect 2027",
+    "attribute": "Tessera Connect 2027",
+    "key": "date:event",
+    "value": "2027-03-09/2027-03-11",
+    "unit": "date",
+    "scope": {},
+    "id": "fact_1roca0m9pg"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 6,
+      "excerpt": "Early-bird registration for Tessera Connect 2027 closes on 15 January 2027."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "date",
+    "subject": "Early-bird registration for Tessera Connect 2027",
+    "attribute": "Early-bird registration for Tessera Connect 2027",
+    "key": "date:deadline",
+    "value": "2027-01-15",
+    "unit": "date",
+    "scope": {},
+    "id": "fact_20pcqwij3ba"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 6,
+      "excerpt": "Legacy API v1 will be retired on 30 June 2027."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "date",
+    "subject": "Legacy API v1",
+    "attribute": "Legacy API v1",
+    "key": "date:retire",
+    "value": "2027-06-30",
+    "unit": "date",
+    "scope": {},
+    "id": "fact_1baqzlcw84p"
+  },
+  {
+    "evidence": {
+      "documentId": "doc_2csnc24skbw_1cw0fafryka",
+      "page": 6,
+      "excerpt": "The partner certification renewal deadline is 31 March 2027."
+    },
+    "effectiveDate": "2026-10-01",
+    "effectiveUntil": null,
+    "category": "date",
+    "subject": "partner certification renewal",
+    "attribute": "Partner certification renewal",
+    "key": "date:deadline",
+    "value": "2027-03-31",
+    "unit": "date",
+    "scope": {},
+    "id": "fact_1jxltp9d8hm"
+  }
+]

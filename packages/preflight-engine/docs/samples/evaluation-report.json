@@ -1,0 +1,55 @@
+{
+  "dataset": "demo-workspace/ground-truth.json",
+  "asOf": "2026-12-17",
+  "expectedFindings": 92,
+  "producedFindings": 92,
+  "correct": 92,
+  "accuracy": 1,
+  "perStatus": {
+    "verified": {
+      "expected": 74,
+      "produced": 74,
+      "correct": 74,
+      "precision": 1,
+      "recall": 1
+    },
+    "conflict": {
+      "expected": 9,
+      "produced": 9,
+      "correct": 9,
+      "precision": 1,
+      "recall": 1
+    },
+    "outdated": {
+      "expected": 2,
+      "produced": 2,
+      "correct": 2,
+      "precision": 1,
+      "recall": 1
+    },
+    "historical": {
+      "expected": 6,
+      "produced": 6,
+      "correct": 6,
+      "precision": 1,
+      "recall": 1
+    },
+    "insufficient_evidence": {
+      "expected": 1,
+      "produced": 1,
+      "correct": 1,
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "missed": [],
+  "wrongStatus": [],
+  "unexpected": [],
+  "negatives": {
+    "total": 13,
+    "wronglyFlagged": []
+  },
+  "scannedPdfReportedAsOcrRequired": true,
+  "embeddedInstructionsFlagged": true,
+  "scanDurationMs": 21.57
+}
