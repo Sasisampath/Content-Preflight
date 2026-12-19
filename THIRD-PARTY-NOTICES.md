@@ -12,7 +12,12 @@ Everything below is hosted locally in this repository or copied by `node build.m
 | Geist and Geist Mono | Body and code text | SIL Open Font License 1.1 | copied to `public-build/vendor/fonts/` by the build |
 | GSAP, Lenis, fflate | Landing page motion and scrolling; reading `.pptx` archives | GSAP standard licence; MIT; MIT | copied to `public-build/vendor/` by the build |
 | pdf.js | Reading PDF text and page previews in the browser | Apache 2.0 | copied to `public-build/vendor/` by the build |
+| `@google/design.md` 0.5.0, https://github.com/google-labs-code/design.md | Reads and validates imported DESIGN.md files (the `lint` API), on the local server only | Apache 2.0 | `node_modules`, licence in `vendor-licenses/LICENSE-google-design-md` |
+| `colorjs.io` 0.7.1 | Colour difference (CIEDE2000) and OKLCH chroma for the brand colour check | MIT | `node_modules`, licence in `vendor-licenses/LICENSE-colorjs` |
+| `sharp` 0.35.6 (with libvips) | Reading uploaded images and measuring their colours, on the local server only | Apache 2.0; the bundled libvips binaries are LGPL-3.0-or-later | `node_modules`, licence in `vendor-licenses/LICENSE-sharp` |
 
 Not used: Driver.js and Tabler. Both were considered; neither was needed.
+
+Brand guidelines: Design Pact (MIT), BrandMD (MIT) and Vale (MIT) were evaluated and are **not** integrated. Importing a brand from a website (BrandMD) would need a safe-public-URL fetcher that blocks private networks, and Design Pact and Vale add rule engines this feature does not yet need. They are listed as remaining work in the README.
 
 The preflight. logo and icon in `dist/brand/` are the project's own approved artwork. `dist/brand/source/` holds the files as supplied; the others are resized or cropped copies made by `tools/make-brand-assets.cjs`, with the white background of the logo made transparent.

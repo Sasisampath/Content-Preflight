@@ -1,3 +1,4 @@
+import { createBrand } from "./brand.js";
 const dialog = document.querySelector("#studio"),
   view = dialog.querySelector("#studio-view"),
   errorBox = dialog.querySelector("#studio-error");
@@ -22,6 +23,7 @@ let images = [], visualReference = "", checks = { meaning: null, visual: null },
 // The redesigned shell: the sprite Pip, the screen in view, the audit's name, and how far a first run has got.
 let pip = null, pipKit = null, extras = [], workspaceName = "", phase = "", lastSig = "", lastSettle = "", obPip = null;
 const pasted = { reference: 0, content: 0 };
+let brandDirty = false, brandBefore = null, findingsFilter = "all";
 const decks = new Map(), // document id → what was and was not taken from a .pptx
   references = new Set(), // document ids added as approved references
   reviewed = new Map(), // AI finding → the reviewer's decision
@@ -134,7 +136,7 @@ function state(mode, message, reaction) {
   dialog.querySelector("#guide").textContent = message;
   const name = reaction ?? PIP_STATE[mode] ?? "idle", sig = mode + "|" + message + "|" + name;
   // Looking at evidence means looking toward it on the page.
-  const target = mode === "evidence" ? view.querySelector(".studio-online, .studio-note, .studio-preview") : null;
+  const target = mode === "evidence" ? view.querySelector(".studio-online, .studio-note, .studio-preview, .brand-main") : null;
   pose(sig === lastSig ? REST[name] ?? name : name, target);
   lastSig = sig;
 }
@@ -150,11 +152,12 @@ function show(name, title) {
   syncNav();
 }
 function syncNav() {
-  const current = { setup: "audit", welcome: "audit", onboard: "sources", results: "findings", analysis: "findings" }[screen];
+  const current = { setup: "audit", welcome: "audit", brand: "brand", onboard: "sources", results: "findings", analysis: "findings" }[screen];
   const any = Boolean(documents.length || images.length);
   for (const item of dialog.querySelectorAll("[data-nav]")) {
     const key = item.dataset.nav;
     if (key === current) item.setAttribute("aria-current", "page"); else item.removeAttribute("aria-current");
+    item.hidden = key === "brand" && !full();
     item.disabled = key === "sources" ? !any : key === "findings" || key === "ask" ? !result : false;
   }
   let open = 0;
@@ -247,7 +250,7 @@ function reset() {
   delete dialog.dataset.celebrated;
   reopened = null; phase = ""; lastSettle = ""; pasted.reference = pasted.content = 0;
   online.clear(); readings.clear(); notes.clear(); decks.clear(); references.clear(); reviewed.clear(); rewrites.clear();
-  originals.clear();
+  originals.clear(); brand.clear(); brandDirty = false; brandBefore = null; findingsFilter = "all";
   for (const task of pdfCache.values()) void task.destroy();
   pdfCache.clear();
 }
@@ -428,6 +431,7 @@ function setup() {
   intakeColumn(intake, "reference");
   intakeColumn(intake, "content");
   singleSourceNotice();
+  if (full()) brand.selector(element("div", "", view, "intake-brandbox"));
   const any = documents.length || images.length, foot = element("div", "", view, "intake-foot");
   const go = button("Run preflight", runPreflight, foot, true);
   go.disabled = !hasContent();
@@ -953,6 +957,7 @@ async function scan(before) {
   const staged = full() && !before && screen !== "results";
   result = undefined;
   lastSettle = "";
+  brand.clear();
   if (staged) { phase = "reading"; analysis(); }
   if (full()) await readImages();
   if (staged) { phase = "rules"; analysis(); }
@@ -1011,11 +1016,12 @@ function milestones() {
   const issues = result ? result.findings.filter((f) => ["conflict", "outdated"].includes(f.status)).length : 0;
   list.push(["Comparing approved facts", !after("reading") ? "pending" : phase === "rules" ? "processing" : !source || !facts.length ? "incomplete" : "completed",
     !after("reading") ? "" : phase === "rules" ? "The fixed rules are running in this browser." : !source ? "Not run: there is no approved text reference." : !facts.length ? "Nothing to verify: the approved source states no price, date, time, limit, feature or response time." : count(facts.length, "approved fact", "approved facts") + " checked by fixed rules · " + count(issues, "finding", "findings") + "."]);
+  if (brand.active()) for (const row of brand.milestoneRows()) list.push(!after("reading") ? [row[0], "pending", ""] : row);
   const both = [checks.meaning, checks.visual], running = both.filter((c) => c?.state === "running"), failed = both.filter((c) => c?.state === "failed");
   const ran = both.filter((c) => c?.state === "done").length;
   list.push(["Reviewing meaning and visuals", !after("rules") ? "pending" : running.length ? "processing" : failed.length ? "failed" : !ran ? "incomplete" : "completed",
     !after("rules") ? "" : running.length ? running.map((c) => c.text).join(" · ") + "…" : failed.length ? "Did not finish: " + failed.map((c) => c.error).join(" · ") + " You can retry from the findings." : !ran ? "Not run: " + both.map((c) => c?.why).filter(Boolean).join("; ") + "." : [checks.meaning?.state === "done" ? "Meaning reviewed by OpenAI" : "", checks.visual?.state === "done" ? "images compared" + (images.some((i) => i.comparison?.fallbackFor) ? " by OpenAI, standing in for Gemini" : " by Gemini") : ""].filter(Boolean).join(" · ") + ". Each report needs a person's review."]);
-  list.push(["Preparing findings", phase === "done" ? "completed" : phase === "ai" && !running.length ? "processing" : "pending", phase === "done" ? "Opening the findings." : ""]);
+  list.push(["Preparing findings", phase === "done" ? "completed" : phase === "ai" && !running.length && !brand.running().length ? "processing" : "pending", phase === "done" ? "Opening the findings." : ""]);
   return list;
 }
 function analysis() {
@@ -1044,7 +1050,7 @@ function analysis() {
 function redraw() {
   if (!result) return;
   if (screen === "analysis") {
-    const waiting = ["meaning", "visual"].some((name) => checks[name]?.state === "running"), token = scanToken;
+    const waiting = ["meaning", "visual"].some((name) => checks[name]?.state === "running") || brand.running().length > 0, token = scanToken;
     if (waiting) { analysis(); settle(openItems(result.findings)); return; }
     // Every check has reported. Show the finished list for a moment, then open the findings.
     phase = "done";
@@ -1069,6 +1075,8 @@ async function autoChecks(token) {
   else checks.meaning = { state: "off", why: !source ? "there is no approved text reference" : caps.openai?.problem || "OpenAI is not configured" };
   if (look && pictures.length && has("gemini")) jobs.push(runVisual(token, look, pictures));
   else checks.visual = { state: "off", why: !pictures.length ? "there are no images to check" : !look ? "no approved visual reference was chosen" : caps.gemini?.problem || "Gemini is not configured" };
+  if (brand.active()) jobs.push(brand.runChecks(token));
+  else brand.clear();
   refresh(token);
   await Promise.allSettled(jobs);
 }
@@ -1119,7 +1127,8 @@ function openItems(findings) {
   const meaning = (opinion?.kept ?? []).filter((item) => item.relation !== "agrees" && !reviewed.has(meaningKey(item)));
   const visual = images.flatMap((image) => (image.role === "content" ? image.comparison?.differences ?? [] : []).map((difference, index) => ({ image, difference, index }))).filter((entry) => !reviewed.has("v|" + entry.image.id + "|" + entry.index));
   const pictures = images.filter((i) => i.role === "content"), unread = pictures.filter((i) => i.readError), unreadable = documents.filter((d) => !["ok", "partial"].includes(d.ingestion.status));
-  const running = ["meaning", "visual"].filter((name) => checks[name]?.state === "running");
+  const running = [...["meaning", "visual"].filter((name) => checks[name]?.state === "running"), ...brand.running().map((name) => "brand-" + name)];
+  const brandOpen = brand.active() ? brand.open() : [];
   const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
   // Everything relevant that did not happen. While this list is not empty the verdict cannot be a pass.
   const gaps = [];
@@ -1129,7 +1138,8 @@ function openItems(findings) {
   if (source && !has("openai")) gaps.push("meaning was not checked: " + (caps.openai?.problem || "OpenAI is off"));
   if (opinion && opinion.candidates.length >= 60) gaps.push("only the first 60 statements were read for meaning");
   if (checks.visual?.state === "failed") gaps.push(plural(pictures.filter((i) => i.compareError).length, "image was", "images were") + " not compared (" + checks.visual.error + ")");
-  if (pictures.length && !visualReference) gaps.push(plural(pictures.length, "image was", "images were") + " not compared with an approved image: none was chosen");
+  // With a brand in use, the images are inspected against its approved logo; that is the approved look.
+  if (pictures.length && !visualReference && !(brand.active() && brand.checks().visual?.state === "done")) gaps.push(plural(pictures.length, "image was", "images were") + " not compared with an approved image: none was chosen");
   if (pictures.length && visualReference && !has("gemini")) gaps.push("images were not compared: " + (caps.gemini?.problem || "Gemini is off"));
   if (unread.length) gaps.push(plural(unread.length, "image", "images") + " could not be read, so the words in " + (unread.length === 1 ? "it were" : "them were") + " not checked: " + unread.map((i) => i.file.name).join(", "));
   if (unreadable.length) gaps.push(plural(unreadable.length, "document", "documents") + " could not be read and " + (unreadable.length === 1 ? "was" : "were") + " not checked: " + unreadable.map((d) => shown(d) + " (" + d.ingestion.status.replaceAll("_", " ") + ")").join(", "));
@@ -1137,7 +1147,8 @@ function openItems(findings) {
   if (unseen) gaps.push(plural(unseen, "picture", "pictures") + " inside slide decks " + (unseen === 1 ? "was" : "were") + " not analysed");
   if (otherReferences().length) gaps.push(plural(otherReferences().length, "extra reference was", "extra references were") + " checked as content, not used as an approved source");
   const fallbacks = [...readings.values(), ...images.map((i) => i.comparison).filter(Boolean)].filter((reply) => reply.fallbackFor).length;
-  return { rules, meaning, visual, unread, unreadable, running, gaps, fallbacks, open: rules.length + meaning.length + visual.length };
+  if (brand.active()) gaps.push(...brand.gaps());
+  return { rules, meaning, visual, brand: brandOpen, unread, unreadable, running, gaps, fallbacks, open: rules.length + meaning.length + visual.length + brandOpen.length };
 }
 // One place decides the verdict, for the panel, for Pip and for the exported report.
 function verdictOf(items) {
@@ -1152,14 +1163,18 @@ function meaningKey(item) {
   return "m|" + statement?.documentId + "|" + statement?.text;
 }
 function settle(items) {
-  const ai = items.meaning.length + items.visual.length, rules = items.rules.length;
-  if (items.running.length) { lastSettle = ""; return state(items.running.includes("meaning") ? "reviewing" : "reading", (rules ? rules + " rule " + (rules === 1 ? "finding" : "findings") + " so far. " : source ? "The rules found nothing. " : "") + checks[items.running[0]].text + "…"); }
+  const ai = items.meaning.length + items.visual.length, rules = items.rules.length, brandOpen = items.brand.length;
+  const runningCheck = (name) => (name.startsWith("brand-") ? brand.checks()[name.slice(6)] : checks[name]);
+  if (items.running.length) { lastSettle = ""; return state(items.running.includes("meaning") || items.running.includes("brand-language") ? "reviewing" : "reading", (rules ? rules + " rule " + (rules === 1 ? "finding" : "findings") + " so far. " : source ? "The rules found nothing. " : "") + runningCheck(items.running[0]).text + "…"); }
+  // A correction made through "Replace asset & re-check": a small nod if the brand findings went down.
+  if (brandBefore !== null) { if (brandOpen < brandBefore) celebrate(); brandBefore = null; }
   // A request that failed is never good news: Pip looks concerned, whatever else was found.
-  const failed = ["meaning", "visual"].some((name) => checks[name]?.state === "failed") || items.unread.length > 0;
-  const key = [rules, ai, items.gaps.length, failed].join("|"), fresh = key !== lastSettle;
+  const failed = ["meaning", "visual"].some((name) => checks[name]?.state === "failed") || brand.failed().length > 0 || items.unread.length > 0;
+  const key = [rules, ai, brandOpen, items.gaps.length, failed].join("|"), fresh = key !== lastSettle;
   lastSettle = key;
   const react = (first, rest) => (fresh ? (failed ? "error" : first) : rest);
   if (rules) return state("conflict", rules + " findings need review." + (ai ? " " + ai + " AI " + (ai === 1 ? "finding also needs" : "findings also need") + " a person." : ""), react(undefined, "concerned"));
+  if (brandOpen) return state("conflict", (source ? "No rule findings. " : "") + brandOpen + " brand " + (brandOpen === 1 ? "finding needs" : "findings need") + " review." + (ai ? " " + ai + " AI " + (ai === 1 ? "finding also needs" : "findings also need") + " a person." : ""), react(undefined, "concerned"));
   if (ai) return state("approval", (source ? "No rule findings. " : "") + ai + " AI " + (ai === 1 ? "finding needs" : "findings need") + " a person's review before publishing.", react(undefined, "awaiting"));
   if (items.gaps.length) return state("insufficient_evidence", "Nothing open, but " + (items.gaps.length === 1 ? "one check is" : items.gaps.length + " checks are") + " incomplete. This is not a pass." + (failed ? " Retry the check that did not finish." : ""), react(undefined, "idle"));
   // The only place Pip celebrates: nothing open, nothing incomplete, nothing failed.
@@ -1182,6 +1197,7 @@ function readiness(items) {
   row("Fixed rules", !source ? { state: "off", why: "there is no approved text reference" } : !facts.length ? { state: "off", why: "the approved source states no price, date, time, limit, feature or response time" } : { state: "done" }, items.rules.length, result.findings.filter((f) => f.status === "verified").length + " statements verified against " + facts.length + " approved facts.", "finding");
   row("Meaning · OpenAI", checks.meaning, items.meaning.length, opinion ? "Read " + opinion.candidates.length + " statements; nothing open." : "", "AI finding");
   row(images.some((i) => i.comparison?.fallbackFor) ? "Visual · OpenAI (fallback)" : "Visual · Gemini", checks.visual, items.visual.length, "Compared " + images.filter((i) => i.comparison).length + (images.filter((i) => i.comparison).length === 1 ? " image" : " images") + "; nothing open.", "AI finding");
+  if (brand.active()) for (const r of brand.rows()) row(r.name, r.check, r.count, r.done, r.noun);
   for (const gap of items.gaps) line("gap", "Not checked", gap.charAt(0).toUpperCase() + gap.slice(1) + ".");
   if (items.unread.length) button("Retry reading " + (items.unread.length === 1 ? "the image" : "the images"), scan, box);
   if (items.fallbacks) line("note", "Fallback used", "Gemini did not answer " + (items.fallbacks === 1 ? "one request" : items.fallbacks + " requests") + "; OpenAI did that work instead and each result is labelled.");
@@ -1454,10 +1470,22 @@ function footer(row = actions()) {
 }
 function report(findings) {
   const items = full() ? openItems(findings) : null;
-  return { ...(workspaceName.trim() ? { workspace: workspaceName.trim() } : {}), facts, result, reviewLog, question, verification, ...(items ? {
-    readiness: { verdict: verdictOf(items)[1], readyToPublish: verdictOf(items)[0] === "ready", openItems: items.open, ruleFindings: items.rules.length, aiMeaningFindingsOpen: items.meaning.length, aiVisualFindingsOpen: items.visual.length, notChecked: items.gaps, fallbackAnswers: items.fallbacks, approvedInformationChanged: reopened },
+  return { ...(workspaceName.trim() ? { workspace: workspaceName.trim() } : {}), ...(brand.active() ? { brand: brand.report() } : {}), facts, result, reviewLog, question, verification, ...(items ? {
+    readiness: { verdict: verdictOf(items)[1], readyToPublish: verdictOf(items)[0] === "ready", openItems: items.open, ruleFindings: items.rules.length, brandFindingsOpen: items.brand.length, aiMeaningFindingsOpen: items.meaning.length, aiVisualFindingsOpen: items.visual.length, notChecked: items.gaps, fallbackAnswers: items.fallbacks, approvedInformationChanged: reopened },
     models: { roles: caps, geminiReadings: [...readings].map(([documentId, r]) => ({ documentId, model: r.model, ms: r.ms, claims: r.claims, dropped: r.dropped })), openaiMeaningReview: opinion && { model: opinion.model, statementsRead: opinion.candidates.length, findings: opinion.kept.map((item) => ({ ...item, reviewerDecision: reviewed.get(meaningKey(item)) ?? "open" })), discarded: opinion.discarded }, geminiVisualComparisons: images.filter((i) => i.comparison).map((i) => ({ image: i.file.name, reference: images.find((x) => x.id === i.comparedWith)?.file.name, model: i.comparison.model, differences: i.comparison.differences.map((d, index) => ({ ...d, reviewerDecision: reviewed.get("v|" + i.id + "|" + index) ?? "open" })) })), slideDecks: [...decks].map(([documentId, d]) => ({ documentId, slides: d.slides, picturesNotAnalysed: d.pictures })), openaiExplanations: [...notes].map(([findingId, n]) => ({ findingId, ...n })), openaiReply: draft },
   } : {}) };
+}
+// All findings, only the factual ones, or only the brand ones. Shown only when a brand is in use.
+function brandTabs(findings) {
+  if (!brand.active()) { findingsFilter = "all"; return "all"; }
+  const total = openItems(findings), brandN = total.brand.length, bar = element("div", "", view, "filter-tabs");
+  bar.setAttribute("role", "tablist"); bar.setAttribute("aria-label", "Findings to show");
+  for (const [key, text, n] of [["all", "All findings", total.open], ["content", "Content accuracy", total.open - brandN], ["brand", "Brand consistency", brandN]]) {
+    const tab = element("button", text + " · " + n, bar); tab.type = "button"; tab.setAttribute("role", "tab"); tab.dataset.filter = key;
+    tab.setAttribute("aria-selected", String(findingsFilter === key));
+    tab.onclick = () => { findingsFilter = key; results(); };
+  }
+  return findingsFilter;
 }
 function results() { drawResults(); changes(); }
 function drawResults() {
@@ -1481,6 +1509,14 @@ function drawResults() {
   }
   roles();
   if (full()) readiness(openItems(findings));
+  const filter = brandTabs(findings);
+  if (filter !== "content" && brand.active()) brand.review(view, redraw);
+  if (filter === "brand") {
+    const row = actions();
+    button("Export report", () => download("preflight-report.json", JSON.stringify(report(findings), null, 2), "application/json"), row);
+    footer(row);
+    return;
+  }
   if (!source) {
     // Images only: there is no text source, so the screen is the visual comparison and nothing else.
     visualSection();
@@ -1823,10 +1859,52 @@ document.addEventListener(
   true,
 );
 // Navigation only moves between screens that exist; it never clears the audit in progress.
+// ---- Brand guidelines: the workspace gives the brand module what it already has --------------------
+const textOf = async (file) => {
+  if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+    const docs = await (await api()).ingest([file]);
+    return docs.flatMap((d) => pages(d).map(pageText)).join("\n\n");
+  }
+  return await file.text();
+};
+const kindOf = (d) => (decks.has(d.id) ? "deck" : /\.pdf$/i.test(originals.get(d.id)?.name ?? d.name) ? "pdf" : /\.html?$/i.test(originals.get(d.id)?.name ?? d.name) ? "html" : "text");
+const isContent = (d) => d.id !== source && !references.has(d.id) && ["ok", "partial"].includes(d.ingestion.status);
+const brand = createBrand({
+  dialog, element, button, show, clear, state, pose, quote, run, reviewed,
+  settle: () => settlePose(), view: () => view, full, has, base64, caps: () => caps, model, fileText: textOf, refresh: (token) => refresh(token), token: () => scanToken,
+  error: (message) => { errorBox.textContent = message; },
+  contentImages: () => images.filter((i) => i.role === "content"),
+  contentDocs: () => documents.filter(isContent).map((d) => ({ id: d.id, name: shown(d), kind: kindOf(d) })).filter((d) => !readings.has(d.id)),
+  contentPassages: () => documents.filter(isContent).flatMap((d) => {
+    // Text Gemini read out of an image belongs to that image, so a finding shows the picture.
+    const image = images.find((i) => i.docId === d.id);
+    return sentences(d).filter((entry) => entry.text.length >= 3 && entry.text.length <= 500).map((entry) => image
+      ? { documentId: image.id, imageId: image.id, fromImage: true, document: image.file.name, place: "Text read from the image", text: entry.text }
+      : { documentId: d.id, document: shown(d), place: place(d, entry.page), text: entry.text });
+  }),
+  logReview: (f) => reviewLog.push({ finding: { id: "brand_" + f.key, documentId: f.imageId ?? f.documentId, excerpt: f.observed, source: "Brand finding · " + f.title + " · " + f.document }, decision: "accepted" }),
+  touchReview: () => {},
+  brandChosen: () => { brand.forget(); if (result) brandDirty = true; syncNav(); },
+  brandChanged: (was, now) => {
+    const withdrawn = [...reviewed.keys()].filter((key) => key.startsWith("b|"));
+    for (const key of withdrawn) reviewed.delete(key);
+    reopened = { what: "the brand guidelines (revision " + was + " → " + now + ")", decisions: (reopened?.decisions ?? 0) + withdrawn.length };
+    brand.forget(); if (result) brandDirty = true; syncNav();
+  },
+  // Replace one asset with a corrected file, then check everything again. The original is never edited.
+  replaceAsset: async (f, file) => {
+    const before = new Map((result?.findings ?? []).map((x) => [x.id, x.status]));
+    brandBefore = brand.open().length;
+    if (f.imageId) { brand.forgetImage(f.imageId); removeImage(f.imageId); } else removeDoc(f.documentId);
+    await receive([file], "content", false);
+    await scan(before);
+  },
+});
 const NAV = {
   audit: () => setup(),
+  brand: () => brand.screen(),
   sources: () => onboard(true),
-  findings: () => results(),
+  findings: () => { if (brandDirty && result) { brandDirty = false; brand.clear(); void brand.runChecks(scanToken); } results(); },
   ask: () => { results(); const head = view.querySelector("#ask-pip"); head?.scrollIntoView({ block: "start" }); view.querySelector("#ask-pip ~ label input")?.focus({ preventScroll: true }); },
 };
 const drawer = (open) => { if (open) dialog.dataset.nav = "open"; else delete dialog.dataset.nav; dialog.querySelector("#nav-toggle").setAttribute("aria-expanded", String(open)); };

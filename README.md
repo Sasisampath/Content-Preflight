@@ -33,6 +33,18 @@ The visual brand is **preflight.** with the line "Create freely. Publish confide
 
 The redesigned workspace appears when the app is run with `npm start`. The static build (no local server) keeps the earlier labels and has no introduction.
 
+## Brand guidelines
+
+**Brand guidelines** in the sidebar lets you give Pip a reference for how your brand looks and sounds: import a DESIGN.md (Google's format), a PDF or a plain-text guide, add approved logos, and edit colours (HEX), fonts, tone, terminology, prohibited phrases and design rules. Nothing is used until you press **Save approved guidelines**; revisions are kept, in your browser only. Pick a saved brand when you start an audit (it is optional) and the findings gain a **Brand consistency** tab.
+
+- DESIGN.md is read by `@google/design.md`, deterministically. OpenAI reads rules out of prose and every extracted term must appear in the document.
+- Colours are **measured** from the pixels with Sharp and Color.js (CIEDE2000), never guessed by a model; photographs are not judged.
+- Gemini compares logos and reports visible departures from written rules, with evidence regions. OpenAI reviews tone and meaning. Both are labelled AI-assisted and need a person.
+- Exact wording rules (prohibited phrases, terms to avoid, the brand's spelling) are deterministic.
+- Not claimed: typeface identification from images (always unconfirmed), brand inspection of PDF or PowerPoint pages (only image files are inspected). Not built: website import (BrandMD), Design Pact, Vale.
+
+A fictional brand to try is in `dist/samples/brand/`; the demonstration script is `presentation-kit/6-brand-demo.md`.
+
 ## Run it
 
 ```bash
@@ -48,7 +60,7 @@ npm start                    # http://127.0.0.1:4177
 ## Test
 
 ```bash
-npm test                              # 10 model assertions
+npm test                              # 10 model assertions + 22 brand assertions
 npm run test:server                   # 8 checks on model output (no network)
 npm test --prefix packages/preflight-engine   # 57 engine tests
 npm run test:browser                  # 22 browser tests, no keys needed

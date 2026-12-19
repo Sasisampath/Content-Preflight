@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { loadEnv } from './server/env.mjs';
 import { ProviderError, geminiCompare, geminiRead, openaiCompare, openaiDraft, openaiExplain, openaiOnline, openaiRead, openaiReview, openaiRewrite, openaiRoute, pickModels } from './server/providers.mjs';
+import { parseDesignMd, normalizeImage, measureColors, geminiBrandInspect, openaiBrandInspect, checkBrandInspect, openaiBrandExtract, checkBrandExtract, openaiBrandLanguage, checkBrandLanguage } from './server/brand.mjs';
 import { unsupportedFigures, checkOnline, pageText, checkComparison, checkExplanation, checkReading, checkReview, checkRoute } from './server/validate.mjs';
 
 const keys = loadEnv();
@@ -117,6 +118,36 @@ const api = {
     need('openai');
     const result = await openaiDraft({ key: keys.openai, model: models.openai, question: String(input.question || '').slice(0, 500), verification: input.verification });
     return { answer: String(result.raw.answer || ''), ...meta('OpenAI', result) };
+  },
+  // Brand guidelines. Parsing and colour measurement need no key; the rest use the same two providers.
+  async brandparse(input) { return { ...parseDesignMd(input.markdown), provider: 'DESIGN.md parser', model: '@google/design.md', ms: 0 }; },
+  async brandcolors(input) {
+    const started = Date.now();
+    const result = await measureColors(input.image, input.palette, Number(input.tolerance) > 0 ? Number(input.tolerance) : 10);
+    return { ...result, provider: 'sharp', model: 'pixel measurement', ms: Date.now() - started };
+  },
+  async brandextract(input) {
+    need('openai');
+    const source = String(input.text || '');
+    if (source.trim().length < 20) throw Object.assign(new Error('There is no text to read rules from.'), { status: 400 });
+    const result = await openaiBrandExtract({ key: keys.openai, model: models.openai, text: source });
+    return { ...checkBrandExtract(result.raw, source), ...meta('OpenAI', result) };
+  },
+  async brandinspect(input) {
+    need('gemini');
+    const logos = (input.logos || []).slice(0, 3), rules = String(input.rules || '').slice(0, 4000);
+    if (!logos.length) throw Object.assign(new Error('Approve at least one logo before comparing logos.'), { status: 400 });
+    const [candidate, ...approved] = await Promise.all([input.candidate, ...logos].map((image) => normalizeImage(image, 1400)));
+    const result = await gemini((model) => geminiBrandInspect({ key: keys.gemini, model, logos: approved, candidate, rules }), () => openaiBrandInspect({ key: keys.openai, model: models.openai, logos: approved, candidate, rules }));
+    return { ...checkBrandInspect(result.raw, { logoCount: approved.length, rules }), ...meta('Gemini', result) };
+  },
+  async brandlanguage(input) {
+    need('openai');
+    const passages = (input.passages || []).slice(0, 80).map((p) => ({ id: String(p.id), document: String(p.document || '').slice(0, 80), place: String(p.place || '').slice(0, 40), text: String(p.text || '').slice(0, 500) }));
+    const profile = input.profile || {};
+    if (!passages.length) return { kept: [], dropped: [], reviewed: 0, provider: 'OpenAI', model: models.openai, ms: 0 };
+    const result = await openaiBrandLanguage({ key: keys.openai, model: models.openai, profile, passages });
+    return { ...checkBrandLanguage(result.raw, passages, profile), reviewed: passages.length, ...meta('OpenAI', result) };
   },
 };
 

@@ -8,6 +8,8 @@ for(const file of ['preflight-engine.js','preflight-pdf.js','pdf.worker.min.mjs'
 }
 await cp('packages/preflight-engine/THIRD_PARTY_LICENSES.md',target+'/THIRD_PARTY_LICENSES.md');
 await cp('frontend/workspace.js','public-build/js/workspace.js');
+await cp('frontend/brand.js','public-build/js/brand.js');
+await cp('frontend/brand-core.js','public-build/js/brand-core.js');
 // Libraries and fonts are served from the site itself, so the page needs no other host.
 const vendor='public-build/vendor',modules='node_modules/';
 await mkdir(vendor+'/fonts',{recursive:true});
