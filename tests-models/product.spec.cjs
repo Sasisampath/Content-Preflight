@@ -1,6 +1,7 @@
 // The whole product against the real Gemini and OpenAI APIs, through the local server.
 // Model wording varies between runs, so these tests assert what must always hold.
 const { test, expect } = require("@playwright/test");
+const { signIn } = require("./signin.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 const fixture = (name) => path.resolve("tests-models", "fixtures", name);
@@ -37,8 +38,9 @@ async function sprite(studio) {
 const pipState = (studio) => studio.locator(".guide .pip-stage .pip-sprite").getAttribute("data-state");
 async function open(page, origin = "", intro = false) {
   const studio = page.locator("#studio");
-  await page.goto(origin + "/");
-  await page.getByRole("link", { name: "Upload documents" }).first().click();
+  await page.goto(origin + "/app.html");
+  await signIn(page);
+  await expect(page.locator("#studio")).toBeVisible({ timeout: 30000 }); // the app page opens the workspace itself
   await expect(studio.getByRole("button", { name: "Get started" })).toBeVisible();
   // A first visit opens the introduction; most journeys here start from the main screen.
   if (intro) return studio;
@@ -436,7 +438,7 @@ test("the introduction can be skipped, is not shown twice, and leads to the exam
   await expect(studio.getByRole("button", { name: "Run preflight" })).toBeDisabled(); // nothing to check yet
   // A returning visitor goes straight to the workspace.
   await page.reload();
-  await page.getByRole("link", { name: "Upload documents" }).first().click();
+  await expect(page.locator("#studio")).toBeVisible({ timeout: 30000 }); // the app page opens the workspace itself
   await expect(studio.locator("#guide-title")).toHaveText("What are we checking today?");
   await expect(studio.getByRole("button", { name: "Get started" })).toHaveCount(0);
   // And can ask for the introduction again.

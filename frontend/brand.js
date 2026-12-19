@@ -1,6 +1,7 @@
 // Brand guidelines in the workspace: the screen where a brand is set up, the three brand checks that run
 // beside the content checks, and the review of what they find. The workspace passes in what it already has
 // (its elements, its model client, its reviewer decisions); nothing here talks to a provider directly.
+import { scopedStorage } from "./auth-client.js";
 import {
   approve, blankProfile, cleanProfile, colourFindings, decisionKey, draftFrom, fingerprint, hasLanguageRules, languageProfile,
   languageToFinding, normalHex, overlapsWording, problems, readStore, restoreRevision, visualFindings, visualRuleText, wordingFindings, wordingToFinding, writeStore, LIMITS,
@@ -27,7 +28,7 @@ const looksLikeDesignMd = (text) => /^---\s*\n[\s\S]*?\n---/.test(text) || /```y
 
 export function createBrand(ctx) {
   const { element, button, dialog } = ctx;
-  let store = readStore(localStorage);
+  let store = readStore(scopedStorage);
   let draft = null, draftFrom_ = null, note = null, saved = "", busy = false, selectedKey = "", showGuide = false;
   // Results of the three checks for the audit in progress; kept per image so a re-check only repeats what changed.
   const checks = { visual: null, color: null, language: null };
@@ -37,7 +38,7 @@ export function createBrand(ctx) {
 
   const profiles = () => store.profiles;
   const current = () => store.profiles.find((p) => p.id === store.selectedId) ?? null;
-  const persist = () => { const problem = writeStore(localStorage, store); if (problem) ctx.error(problem); return !problem; };
+  const persist = () => { const problem = writeStore(scopedStorage, store); if (problem) ctx.error(problem); return !problem; };
   const select = (id) => { store.selectedId = id; persist(); };
 
   // ---- the checks -------------------------------------------------------------------------------
@@ -57,8 +58,10 @@ export function createBrand(ctx) {
     const language = async () => {
       if (!hasLanguageRules(p)) { checks.language = { state: "off", why: "this brand has no language rules" }; return; }
       if (!passages.length) { checks.language = { state: "off", why: "there is no text to check" }; return; }
+      if (!passages.some((x) => !x.fromImage)) { checks.language = { state: "done", note: "only exact wording rules were applied to text read from pictures" }; return; }
       if (!ctx.has("openai")) { checks.language = { state: "done", note: "tone and meaning of the wording were not reviewed: " + (ctx.caps()?.openai?.problem || "OpenAI is off") + ". Only exact matches were checked." }; return; }
-      const slice = passages.slice(0, 80), key = fp + "|" + JSON.stringify(slice.map((x) => [x.documentId, x.place, x.text]));
+      // Text a model read out of a picture (a slogan on a poster) is checked by the exact rules only: a tone opinion on it is not reliable enough to raise.
+      const slice = passages.filter((x) => !x.fromImage).slice(0, 80), key = fp + "|" + JSON.stringify(slice.map((x) => [x.documentId, x.place, x.text]));
       run.truncated = passages.length > slice.length;
       if (run.languageKey === key && run.language) { checks.language = { state: "done" }; return; }
       checks.language = { state: "running", since: Date.now(), text: "OpenAI is reviewing " + plural(slice.length, "passage", "passages") + " against the language rules" };

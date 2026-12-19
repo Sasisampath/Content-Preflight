@@ -1,4 +1,8 @@
 import { createBrand } from "./brand.js";
+import { auth, authHeaders, ready as authReady, scopeKey, scopedStorage, signOut, toLogin } from "./auth-client.js";
+await authReady;
+// A deployment that needs an account sends a visitor without one to sign in; nothing below runs for them.
+if (auth.required && !auth.user) { if (!auth.problem) toLogin(); await new Promise(() => {}); }
 const dialog = document.querySelector("#studio"),
   view = dialog.querySelector("#studio-view"),
   errorBox = dialog.querySelector("#studio-error");
@@ -65,10 +69,32 @@ async function capabilities() {
 }
 async function model(name, payload) {
   // The server bounds each provider call; this is the outer limit, so a stuck request can never hold the app.
-  const response = await fetch("api/" + name, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(170000) }).catch((error) => { throw Error(error.name === "TimeoutError" ? "the request took too long and was stopped" : "the local server could not be reached"); });
+  const response = await fetch("api/" + name, { method: "POST", headers: { "content-type": "application/json", ...(await authHeaders()) }, body: JSON.stringify(payload), signal: AbortSignal.timeout(170000) }).catch((error) => { throw Error(error.name === "TimeoutError" ? "the request took too long and was stopped" : "the local server could not be reached"); });
   const data = await response.json().catch(() => ({}));
+  if (response.status === 401 && auth.required) { toLogin("expired"); throw Error(data.error || "Your session has ended. Please sign in again."); }
+  if (response.status === 413) throw Error(data.error || "This upload is too large for the server. Use a smaller file.");
+  if (response.status === 429) throw Error(data.error || "Too many requests. Please wait a moment and try again.");
   if (!response.ok) throw Error(data.error || "The model request failed (" + response.status + ").");
   return data;
+}
+// A hosted server accepts only a few megabytes per request, and a request can carry two images. A larger image is
+// scaled down here, in the browser, before it is added; the file on your disk is never changed.
+async function fitImage(file) {
+  const max = Math.min((caps?.limits?.body || 30 * 1048576) * 0.3, 8 * 1048576);
+  if (file.size <= max) return file;
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) throw Error(file.name + " is larger than this server accepts and could not be reduced. Use a smaller image.");
+  let scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+  for (const [type, quality] of [["image/png"], ["image/jpeg", 0.9], ["image/jpeg", 0.8], ["image/jpeg", 0.7]]) {
+    for (let step = 0; step < 3; step++, scale *= 0.75) {
+      const canvas = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(bitmap.width * scale)), height: Math.max(1, Math.round(bitmap.height * scale)) });
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+      if (blob && blob.size <= max) return new File([blob], file.name.replace(/\.[^.]+$/, "") + (type === "image/png" ? ".png" : ".jpg"), { type });
+    }
+    scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+  }
+  throw Error(file.name + " is too large for this server even after reducing it. Use a smaller image.");
 }
 async function base64(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -86,11 +112,14 @@ function roles() {
     item.dataset.on = String(on);
     element("b", name, item);
     element("span", job, item);
-    element("small", detail, item);
+    const small = element("small", detail, item);
+    if (!on) small.title = "";
   };
-  chip("role-gemini", "Gemini", "sees: reads and compares images", has("gemini") ? caps.gemini.model : "off · " + (caps.gemini?.problem || "not configured"), has("gemini"));
-  chip("role-engine", "Preflight engine", "verifies facts by fixed rules", "no model · runs in this browser", true);
-  chip("role-openai", "OpenAI", "judges meaning, for a person to review", has("openai") ? caps.openai.model : "off · " + (caps.openai?.problem || "not configured"), has("openai"));
+  // Plain wording here; model names and configuration details are kept out of the main screen.
+  const status = (provider) => (has(provider) ? "Ready" : "Unavailable right now");
+  chip("role-gemini", "Gemini", "sees: reads and compares images", status("gemini"), has("gemini"));
+  chip("role-engine", "Preflight engine", "verifies facts by fixed rules", "Runs in your browser", true);
+  chip("role-openai", "OpenAI", "judges meaning, for a person to review", status("openai"), has("openai"));
 }
 const factList = () => facts.filter((f) => f.evidence?.excerpt).map((f) => ({ id: f.id, subject: f.subject, description: factLabel(f), evidence: f.evidence.excerpt }));
 // Send one image or scanned PDF to Gemini and hand its transcription to the engine as a document.
@@ -453,8 +482,8 @@ function setup() {
 // The introduction: a welcome and four short steps, built on Preline UI's Stepper plugin. It writes to the
 // same workspace as the main screen, so nothing is uploaded twice. It can be left at any point.
 const ONBOARDED = "preflight.onboarded";
-const introSeen = () => { try { return localStorage.getItem(ONBOARDED) === "1"; } catch { return true; } };
-const introDone = () => { try { localStorage.setItem(ONBOARDED, "1"); } catch { /* private mode: it will simply show again */ } };
+const introSeen = () => { try { return localStorage.getItem(scopeKey(ONBOARDED)) === "1"; } catch { return true; } };
+const introDone = () => { try { localStorage.setItem(scopeKey(ONBOARDED), "1"); } catch { /* private mode: it will simply show again */ } };
 function welcome() {
   show("welcome", "");
   clear();
@@ -645,9 +674,10 @@ async function receive(files, role = "content", show = true) {
   for (const file of files) {
     try {
       if (isImage(file)) {
-        if (!full()) throw Error("an image needs the Gemini reader. Start the app with npm start and a key in .env.local.");
-        if (!images.some((i) => i.file.name === file.name && i.file.size === file.size)) images.push({ id: "image" + (images.length + 1) + "_" + file.size, file, role });
-        accepted.push(file);
+        if (!full()) throw Error("images need the image reader, which is not available right now. Try again in a moment.");
+        const fitted = await fitImage(file);
+        if (!images.some((i) => i.file.name === fitted.name && i.file.size === fitted.size)) images.push({ id: "image" + (images.length + 1) + "_" + fitted.size, file: fitted, role });
+        accepted.push(fitted);
         continue;
       }
       // A slide deck is read here as text, one section per slide; everything else goes to the engine as it is.
@@ -1918,10 +1948,26 @@ dialog.querySelector("#replay-intro").onclick = () => {
   else { setup(); state("idle", "The guided introduction needs the local app. Start it with npm start."); }
 };
 const collapse = dialog.querySelector("#side-collapse");
-const collapsed = (on) => { if (on) dialog.dataset.side = "collapsed"; else delete dialog.dataset.side; collapse.setAttribute("aria-expanded", String(!on)); collapse.setAttribute("aria-label", on ? "Expand sidebar" : "Collapse sidebar"); try { localStorage.setItem("preflight.sidebar", on ? "collapsed" : "open"); } catch { /* not remembered */ } };
+const collapsed = (on) => { if (on) dialog.dataset.side = "collapsed"; else delete dialog.dataset.side; collapse.setAttribute("aria-expanded", String(!on)); collapse.setAttribute("aria-label", on ? "Expand sidebar" : "Collapse sidebar"); try { localStorage.setItem(scopeKey("preflight.sidebar"), on ? "collapsed" : "open"); } catch { /* not remembered */ } };
 collapse.onclick = () => collapsed(dialog.dataset.side !== "collapsed");
-try { if (localStorage.getItem("preflight.sidebar") === "collapsed") collapsed(true); } catch { /* default: expanded */ }
-dialog.querySelector("#close-studio").onclick = () => dialog.close();
+try { if (localStorage.getItem(scopeKey("preflight.sidebar")) === "collapsed") collapsed(true); } catch { /* default: expanded */ }
+// On the app page (a server is present) the workspace is the page: it opens by itself, and "Home" returns to the website.
+const appPage = /\/app(\.html)?$/.test(location.pathname);
+dialog.querySelector("#close-studio").onclick = () => { if (document.body.dataset.app) location.assign("/"); else dialog.close(); };
+if (auth.user) {
+  const email = auth.user.email || "your account";
+  dialog.querySelector("#account").hidden = false;
+  dialog.querySelector("#account-email").textContent = email;
+  dialog.querySelector("#account-initial").textContent = email[0].toUpperCase();
+  const out = dialog.querySelector("#signout");
+  out.hidden = false; out.onclick = () => { out.disabled = true; signOut(); };
+}
+if (appPage) capabilities().then((c) => {
+  if (!("gemini" in c)) return;
+  document.body.dataset.app = "1";
+  dialog.querySelector("#close-studio").textContent = "Home";
+  document.querySelector("[data-workspace=upload]")?.click();
+});
 dialog.addEventListener("pointermove", (e) => {
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
     dialog.style.setProperty(

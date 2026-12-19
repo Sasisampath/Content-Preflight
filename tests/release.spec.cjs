@@ -35,7 +35,7 @@ async function noSidewaysScroll(page) {
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/app.html");
 });
 
 test("landing page offers two demonstrations", async ({ page }, info) => {
@@ -249,7 +249,7 @@ test("both demonstrations run with every other host blocked (simulated offline)"
   });
   page.on("requestfailed", (request) => failed.push(request.url() + " " + request.failure()?.errorText));
   page.on("pageerror", (error) => failed.push(String(error)));
-  await page.goto("/");
+  await page.goto("/app.html");
   failed.length = 0; // requests of the first page load, cancelled by this reload, are not failures
   await expect(page.locator("canvas#gl")).toBeAttached();
   await page.waitForLoadState("networkidle");

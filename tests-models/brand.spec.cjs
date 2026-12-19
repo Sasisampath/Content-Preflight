@@ -1,6 +1,7 @@
 // Brand guidelines against the real Gemini and OpenAI APIs, through the local server and the ordinary upload controls.
 // Fictional brand: Tidewell. Model wording varies, so these assert what must always hold.
 const { test, expect } = require("@playwright/test");
+const { signIn } = require("./signin.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 const sample = (name) => path.resolve("dist", "samples", "brand", name);
@@ -13,10 +14,11 @@ async function shot(page, info, name) {
 const mobile = (info) => info.project.name === "mobile";
 async function start(page, info, origin = "") {
   const studio = page.locator("#studio");
-  await page.goto(origin + "/");
-  await page.evaluate(() => localStorage.clear());
+  await page.goto(origin + "/app.html");
+  await signIn(page);
+  await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("preflight.") && k !== "preflight.auth").forEach((k) => localStorage.removeItem(k)));
   await page.reload();
-  await page.getByRole("link", { name: "Upload documents" }).first().click();
+  await expect(page.locator("#studio")).toBeVisible({ timeout: 30000 }); // the app page opens the workspace itself
   await studio.getByRole("button", { name: "Skip the introduction" }).click();
   return studio;
 }
@@ -69,7 +71,7 @@ test("a DESIGN.md and an approved logo are imported, reviewed, saved, and surviv
   expect(stored.profiles[0].name).toBe("Tidewell"); expect(stored.profiles[0].colors).toHaveLength(4); expect(stored.profiles[0].rev).toBe(1);
   await shot(page, info, "04-saved");
   await page.reload();
-  await page.getByRole("link", { name: "Upload documents" }).first().click();
+  await expect(page.locator("#studio")).toBeVisible({ timeout: 30000 }); // the app page opens the workspace itself
   await expect(studio.locator("#guide-title")).toBeVisible(); // the introduction has been seen, so the main screen opens directly
   await nav(studio, info, "brand");
   await expect(studio.locator(".brand-saved")).toContainText("Tidewell");

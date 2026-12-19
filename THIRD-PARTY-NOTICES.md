@@ -15,6 +15,8 @@ Everything below is hosted locally in this repository or copied by `node build.m
 | `@google/design.md` 0.5.0, https://github.com/google-labs-code/design.md | Reads and validates imported DESIGN.md files (the `lint` API), on the local server only | Apache 2.0 | `node_modules`, licence in `vendor-licenses/LICENSE-google-design-md` |
 | `colorjs.io` 0.7.1 | Colour difference (CIEDE2000) and OKLCH chroma for the brand colour check | MIT | `node_modules`, licence in `vendor-licenses/LICENSE-colorjs` |
 | `sharp` 0.35.6 (with libvips) | Reading uploaded images and measuring their colours, on the local server only | Apache 2.0; the bundled libvips binaries are LGPL-3.0-or-later | `node_modules`, licence in `vendor-licenses/LICENSE-sharp` |
+| Onda website template by 8B, https://github.com/8bsite/design-studio-website-template | The landing page layout and scroll-motion kit (CSS scroll-driven animations, inline motion script) | MIT, copyright 8B | `dist/index.html`, licence in `dist/landing/LICENSE-onda` |
+| `@supabase/supabase-js` 2.120.1, https://github.com/supabase/supabase-js | Sign-up, login, sessions and password reset in the browser (UMD build served from this site) | MIT | `public-build/vendor/supabase/`, licence copied to `vendor/supabase/LICENSE` |
 
 Not used: Driver.js and Tabler. Both were considered; neither was needed.
 

@@ -1,0 +1,54 @@
+/* Sign-in pages: black art panel with Pip, white form panel. Pink #EC1457, black #101012, paper #FAF9F7. */
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:100 900;font-display:swap;src:url("/vendor/fonts/fraunces-latin-wght-normal.woff2") format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:100 900;font-display:swap;src:url("/vendor/fonts/fraunces-latin-wght-italic.woff2") format("woff2")}
+@font-face{font-family:"Geist";font-style:normal;font-weight:100 900;font-display:swap;src:url("/vendor/fonts/geist-latin-wght-normal.woff2") format("woff2")}
+:root{--pink:#EC1457; --black:#101012; --paper:#FAF9F7; --muted:#5F5D66; --line:#E3E0DB; --soft:#FDE3EC; --ok:#17794A; --bad:#B42318}
+*{box-sizing:border-box}
+html,body{margin:0; min-height:100%; background:var(--paper); color:var(--black); font:16px/1.5 "Geist",ui-sans-serif,system-ui,sans-serif}
+.auth{display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); min-height:100dvh}
+.auth-art{display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:24px; padding:36px clamp(28px,5vw,72px); background:var(--black); color:#fff; position:relative; overflow:hidden}
+.auth-art::after{content:""; position:absolute; right:-18%; bottom:-22%; width:70%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle,rgba(236,20,87,.38),rgba(236,20,87,0) 66%); pointer-events:none}
+.auth-logo img{display:block; height:34px; width:auto; filter:brightness(0) invert(1)}
+.auth-pip{width:min(300px,52%); aspect-ratio:1; align-self:center; margin:auto 0; position:relative; z-index:1; --pip-size:100%}
+.auth-pip .pip-sprite{width:100%; height:100%}
+.auth-quote{margin:0; font:400 clamp(30px,3.4vw,50px)/1.1 "Fraunces",Georgia,serif; letter-spacing:-.01em; position:relative; z-index:1}
+.auth-quote em{color:var(--pink); font-style:italic}
+.auth-art small{color:#B9B6C0; font-size:14px; position:relative; z-index:1}
+.auth-card{display:flex; flex-direction:column; justify-content:center; gap:20px; width:100%; max-width:480px; margin:0 auto; padding:40px 28px}
+.auth-logo-sm{display:none}
+.auth-logo-sm img{height:30px; width:auto; display:block}
+h1{margin:0; font:400 clamp(32px,3.6vw,44px)/1.1 "Fraunces",Georgia,serif; letter-spacing:-.01em}
+.lead{margin:-6px 0 4px; color:var(--muted); font-size:16.5px}
+form{display:grid; gap:16px}
+.field{display:grid; gap:6px; font-size:14.5px; font-weight:500}
+.field input{min-height:48px; padding:0 14px; border:1px solid #CFCBC5; border-radius:12px; background:#fff; color:var(--black); font:inherit; font-weight:400}
+.field input:focus{outline:2px solid var(--pink); outline-offset:1px; border-color:var(--pink)}
+.hint{color:var(--muted); font-size:13.5px; margin-top:-8px}
+.row{display:flex; justify-content:flex-end; margin-top:-6px}
+a{color:#B80E44; text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--pink); outline-offset:2px; border-radius:6px}
+.primary,.secondary{display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 24px; border-radius:999px; font:600 16px/1 "Geist",sans-serif; cursor:pointer; text-decoration:none; border:1px solid transparent}
+.primary{background:var(--pink); color:#fff}
+.primary:hover:not(:disabled){background:#d10f4c}
+.secondary{background:#fff; color:var(--black); border-color:#CFCBC5}
+button:disabled{opacity:.6; cursor:progress}
+.msg{margin:0; padding:10px 14px; border-radius:12px; font-size:14.5px}
+.msg:empty{display:none}
+.msg.error{background:#FDECEA; color:var(--bad)}
+.msg.ok{background:#E3F3EA; color:#0F5C37}
+.msg.info{background:#F1EFEC; color:#3A3840}
+.alt{margin:0; color:var(--muted); font-size:15px}
+.stack{display:grid; gap:12px; justify-items:start}
+.stack .secondary{justify-self:stretch}
+.auth-note{color:var(--muted)}
+.auth-foot{margin:8px 0 0; color:var(--muted); font-size:12.5px}
+[aria-busy="true"] .primary{cursor:progress}
+@media (max-width:860px){
+  .auth{grid-template-columns:1fr}
+  .auth-art{flex-direction:row; align-items:center; padding:14px 20px; min-height:0; gap:14px}
+  .auth-art .auth-logo{flex:none}
+  .auth-art .auth-quote,.auth-art small{display:none}
+  .auth-pip{width:64px; margin:0 0 0 auto; align-self:center}
+  .auth-card{padding:28px 20px 40px; justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}

@@ -397,3 +397,13 @@ input[aria-invalid="true"]{border-color:var(--bad) !important}
 .brand-tags .tag{display:inline-flex; align-items:center; min-height:0; padding:2px 10px; line-height:1.4; border:0}
 .brand-tags{align-items:flex-start}
 .btn-file{color:var(--ink)}
+
+/* ---------- Account, and the app page ---------- */
+.app-account{display:flex; align-items:center; gap:10px; min-width:0; padding:8px 12px 10px}
+.app-account .avatar{display:grid; place-items:center; flex:none; width:32px; height:32px; border-radius:50%; background:var(--soft); color:#A30E42; font:600 14px var(--sans)}
+.app-account .who{display:grid; min-width:0; line-height:1.25}
+.app-account small{color:var(--muted); font-size:11.5px}
+.app-account b{font-weight:500; font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#studio[data-side="collapsed"] .app-account .who{display:none}
+#studio[data-side="collapsed"] .app-account{justify-content:center; padding:8px 0}
+body[data-app] > :not(#studio):not(script){display:none !important}

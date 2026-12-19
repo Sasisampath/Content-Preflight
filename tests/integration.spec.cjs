@@ -7,7 +7,7 @@ const button=(d,name)=>d.getByRole('button',{name,exact:true});
 async function exported(page,b){
  const ready=page.waitForEvent('download');await b.click();const dl=await ready;return fs.readFile(await dl.path(),'utf8');
 }
-test.beforeEach(async({page})=>{await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');});
+test.beforeEach(async({page})=>{await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/app.html');});
 test('sample PDF, live reviewer price, abstention and reset',async({page},info)=>{
  await page.getByRole('link',{name:'Try the live demo',exact:true}).click();
  const d=page.getByRole('dialog');await expect(d.getByLabel('Authoritative document')).toHaveValue(/doc_/);

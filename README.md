@@ -45,6 +45,10 @@ The redesigned workspace appears when the app is run with `npm start`. The stati
 
 A fictional brand to try is in `dist/samples/brand/`; the demonstration script is `presentation-kit/6-brand-demo.md`.
 
+## Website, accounts and deployment
+
+`/` is the marketing page (the Onda template by 8B, adapted; see `THIRD-PARTY-NOTICES.md`). `/signup`, `/login`, `/forgot-password` and `/reset-password` use Supabase Auth; `/app` is the protected workspace. With Supabase configured the model endpoints require a signed-in, email-confirmed account. See `DEPLOY.md` for the Vercel and Supabase setup, limits and protections.
+
 ## Run it
 
 ```bash
@@ -61,7 +65,8 @@ npm start                    # http://127.0.0.1:4177
 
 ```bash
 npm test                              # 10 model assertions + 22 brand assertions
-npm run test:server                   # 8 checks on model output (no network)
+npm run test:server                   # model-output checks and the sign-in gate (no network)
+npm run test:auth                     # sign-up, confirm, login, logout, reset, per-account data (stand-in for Supabase)
 npm test --prefix packages/preflight-engine   # 57 engine tests
 npm run test:browser                  # 22 browser tests, no keys needed
 npm run test:models                   # 20 browser tests against the real APIs; needs both keys

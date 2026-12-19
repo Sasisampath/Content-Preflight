@@ -200,6 +200,9 @@ export function checkBrandInspect(raw, { logoCount = 1, rules = '' } = {}) {
     // A visual remark becomes a finding only when it is high confidence and placed on the image; a typeface
     // remark is always kept, but only as an unconfirmed impression. Anything weaker is counted, not shown.
     if (/colou?r/i.test(entry.aspect + ' ' + entry.observed)) { dropped.push(entry); continue; }
+    // Layout, imagery and wording are matters of judgement a model gets wrong too often to raise a finding on its own
+    // (a correct poster was flagged for having "two headlines"). Only logo placement is kept, and a style impression as unconfirmed.
+    if (!['logo placement', 'typography style'].includes(entry.aspect)) { dropped.push(entry); continue; }
     if (entry.aspect !== 'typography style' && (entry.confidence !== 'high' || !entry.box)) { dropped.push(entry); continue; }
     entry.unconfirmed = entry.aspect === 'typography style';
     entry.needsReview = true;

@@ -4,7 +4,7 @@ test("upload entry, focus management and workspace recovery", async ({
   page,
 }) => {
   await page.route("https://**", (route) => route.abort());
-  await page.goto("/");
+  await page.goto("/app.html");
   const open = page.getByRole("link", { name: "Upload documents" });
   await open.click();
   const dialog = page.getByRole("dialog");
@@ -29,7 +29,7 @@ test("unfamiliar plain-text correction and sourced verification", async ({
     !existsSync("packages/preflight-engine"),
     "Requires the genuine engine",
   );
-  await page.goto("/");
+  await page.goto("/app.html");
   await page.getByRole("link", { name: "Upload documents" }).click();
   const dialog = page.getByRole("dialog");
   const files = ["10:00 AM", "11:00 AM"].map((value, i) => ({

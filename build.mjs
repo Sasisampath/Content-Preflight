@@ -10,6 +10,7 @@ await cp('packages/preflight-engine/THIRD_PARTY_LICENSES.md',target+'/THIRD_PART
 await cp('frontend/workspace.js','public-build/js/workspace.js');
 await cp('frontend/brand.js','public-build/js/brand.js');
 await cp('frontend/brand-core.js','public-build/js/brand-core.js');
+await cp('frontend/auth-client.js','public-build/js/auth-client.js');
 // Libraries and fonts are served from the site itself, so the page needs no other host.
 const vendor='public-build/vendor',modules='node_modules/';
 await mkdir(vendor+'/fonts',{recursive:true});
@@ -31,3 +32,7 @@ await cp(modules+'@fontsource-variable/fraunces/LICENSE',vendor+'/fonts/LICENSE-
 await mkdir(vendor+'/preline',{recursive:true});
 await cp(modules+'preline/dist/stepper-non-auto.mjs',vendor+'/preline/stepper.mjs');
 await cp(modules+'preline/LICENSE',vendor+'/preline/LICENSE');
+// Sign-in: supabase-js (MIT), served from this site.
+await mkdir(vendor+'/supabase',{recursive:true});
+await cp(modules+'@supabase/supabase-js/dist/umd/supabase.js',vendor+'/supabase/supabase.js');
+await cp(modules+'@supabase/supabase-js/LICENSE',vendor+'/supabase/LICENSE');

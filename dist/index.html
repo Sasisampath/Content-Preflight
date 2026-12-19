@@ -1,188 +1,1251 @@
 <!doctype html>
-<!-- Content Preflight adapts Lumen, an MIT-licensed template by Vantle (vantle.studio). See LICENSE. -->
+<!--
+  Free website template by 8B: https://8b.com/templates/onda/
+  Source: https://github.com/8bsite/design-studio-website-template
+  Copyright (c) 2026 8B (https://8b.com/). MIT License: free for any use; the only condition is to keep this notice.
+  Adapted for preflight.: no photos (real product screenshots and CSS mock documents) · Fonts: Fraunces and Geist (SIL OFL), self-hosted
+  One HTML file, no build step. Notes for people and AI agents: README.md and AGENTS.md.
+  Scroll motion: CSS scroll-driven animations and an inline script, no libraries. A GSAP build of this page: index.gsap.html.
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>preflight. | Create freely. Publish confidently.</title>
-<meta name="description" content="Find contradictory content before AI repeats it. An interactive concept prototype for content teams.">
-<meta name="theme-color" content="#090B10">
+<title>preflight. — Create freely. Publish confidently.</title>
+<meta name="description" content="preflight. finds outdated, contradictory and off-brand content across documents, slides, images and brand guidelines, shows the evidence, proposes corrections and re-verifies them. A person always approves.">
+<meta name="generator" content="8B Templates">
+<meta name="theme-color" content="#101012">
+<meta property="og:type" content="website">
+<meta property="og:title" content="preflight. — Create freely. Publish confidently.">
+<meta property="og:description" content="preflight. finds outdated, contradictory and off-brand content across documents, slides, images and brand guidelines, shows the evidence, proposes corrections and re-verifies them. A person always approves.">
+<meta name="twitter:card" content="summary">
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="brand/favicon-192.png">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
-<link rel="preload" as="image" href="brand/pip/cube-directions.webp">
-<link rel="preload" as="image" href="brand/pip/cube-reactions.webp">
-<link rel="stylesheet" href="css/fonts.css">
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/preflight.css">
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
-<link rel="stylesheet" href="css/landing-brand.css">
-<link rel="stylesheet" href="css/workspace.css">
-<link rel="stylesheet" href="css/app.css">
+<link rel="preload" href="landing/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="landing/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Fraunces"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(landing/fonts/fraunces-latin-wght-normal.woff2) format("woff2"); }
+@font-face { font-family: "Geist"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(landing/fonts/geist-latin-wght-normal.woff2) format("woff2"); }
+</style>
+<style data-8b-part="layers">
+@layer tokens, base, atoms, layout, sections, scenes;
+</style>
+<style data-8b-part="tokens">
+@layer tokens {
+:root {
+  --color-1: #101012;
+  --color-2: #faf9f7;
+  --color-3: #ec1457;
+  --color-4: #f1efec;
+  --color-5: #b6b3ba;
+  --color-6: #5c5961;
+  --color-7: #1d1d22;
+  --color-8: #cf0f4e;
+  --color-9: #ff7b9f;
+  --font-1: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-2: "Geist", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --radius-1: 28px;
+  --radius-2: 999px;
+  --radius-3: 14px;
+  --shadow-1: 0 -14px 40px color-mix(in srgb, var(--color-1) 16%, transparent);
+  --shadow-2: 0 2px 0 var(--color-3);
+  --shadow-3: 0 0 0 2px var(--color-1);
+  --space-1: clamp(16px, 3.4vw, 48px);
+  --space-2: clamp(96px, 15vh, 200px);
+}
+}
+</style>
+<style data-8b-part="base">
+@font-face { font-family: "Gabarito Fallback"; src: local("Arial Black"), local("Arial-Black"), local("Arial Bold"); font-weight: 800 1000; size-adjust: 79.7%; ascent-override: 117.9%; descent-override: 32.6%; line-gap-override: 0%; }
+@font-face { font-family: "Gabarito Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"); font-weight: 550 799; size-adjust: 92.5%; ascent-override: 101.7%; descent-override: 28.1%; line-gap-override: 0%; }
+@font-face { font-family: "Onest Fallback"; src: local("Arial"), local("ArialMT"), local("Helvetica"); font-weight: 100 549; size-adjust: 106.2%; ascent-override: 91.4%; descent-override: 29.2%; line-gap-override: 0%; }
+@font-face { font-family: "Onest Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"); font-weight: 550 799; size-adjust: 101.9%; ascent-override: 95.2%; descent-override: 30.4%; line-gap-override: 0%; }
+@layer base {
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--color-2); color: var(--color-1); overflow-x: clip; }
+img { display: block; max-width: 100%; }
+h1, h2, h3, h4, p, ul, ol, figure, blockquote, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--color-3); outline-offset: 3px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+main { overflow-x: clip; }
+.skip { position: fixed; left: var(--space-1); top: 12px; z-index: 100; padding: 10px 16px; border-radius: var(--radius-2); background: var(--color-2); color: var(--color-1); font-family: var(--font-2); font-size: 15px; font-weight: 600; text-decoration: none; transform: translateY(-160%); }
+.skip:focus-visible { transform: none; }
+}
+</style>
+<style data-8b-part="8b-style">
+@property --i { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --n { syntax: '<number>'; inherits: true; initial-value: 0; }
+@layer base { [data-8b-items] > * { --i: calc(sibling-index() - 1); --n: sibling-count(); } }
+</style>
+<style data-8b-part="system">
+@layer atoms {
+.m-text { font-family: var(--font-2); font-size: 17px; font-weight: 400; line-height: 1.55; letter-spacing: 0; text-transform: none; font-style: normal; }
+.m-text-2 { font-family: var(--font-1); font-size: min(40vw, calc((100vw - 2 * var(--space-1)) / (var(--len, 5) * 0.58))); font-weight: 700; line-height: 0.82; letter-spacing: -0.045em; text-transform: none; font-style: normal; }
+.m-text-3 { font-family: var(--font-1); font-size: clamp(42px, 7.4vw, 120px); font-weight: 650; line-height: 0.95; letter-spacing: -0.035em; text-transform: none; font-style: normal; }
+.m-text-4 { font-family: var(--font-1); font-size: clamp(28px, 3.5vw, 52px); font-weight: 600; line-height: 1; letter-spacing: -0.025em; text-transform: none; font-style: normal; }
+.m-text-5 { font-family: var(--font-2); font-size: clamp(19px, 1.7vw, 25px); font-weight: 500; line-height: 1.28; letter-spacing: -0.015em; text-transform: none; font-style: normal; }
+.m-text-6 { font-family: var(--font-2); font-size: 13px; font-weight: 600; line-height: 1.3; letter-spacing: 0.01em; text-transform: none; font-style: normal; }
+.m-text-7 { font-family: var(--font-1); font-size: clamp(22px, 2.05vw, 30px); font-weight: 600; line-height: 1.1; letter-spacing: -0.015em; text-transform: none; font-style: normal; }
+.m-dot { display: inline-block; width: 0.19em; height: 0.19em; margin-left: 0.035em; border-radius: var(--radius-2); background: var(--color-3); vertical-align: baseline; }
+.m-btn { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px 0 18px; overflow: hidden; border: 0; border-radius: var(--radius-2); background: var(--color-8); color: var(--color-2); font-family: var(--font-2); font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: -0.01em; text-decoration: none; cursor: pointer; }
+.m-btn::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: var(--radius-2); background: currentColor; }
+.m-btn::after { content: ""; position: absolute; z-index: -1; left: 22px; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: var(--radius-2); background: var(--color-1); transform: scale(0); transition: transform .5s cubic-bezier(.7, 0, .2, 1); }
+.m-btn__label { position: relative; }
+@media (hover: hover) { .m-btn:hover::after { transform: scale(60); } }
+.m-btn-2 { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px 0 18px; overflow: hidden; border: 0; border-radius: var(--radius-2); background: var(--color-2); color: var(--color-1); font-family: var(--font-2); font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: -0.01em; text-decoration: none; cursor: pointer; transition: color .35s; }
+.m-btn-2::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: var(--radius-2); background: var(--color-3); }
+.m-btn-2::after { content: ""; position: absolute; z-index: -1; left: 22px; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: var(--radius-2); background: var(--color-1); transform: scale(0); transition: transform .5s cubic-bezier(.7, 0, .2, 1); }
+.m-btn-2 .m-btn__label { position: relative; }
+@media (hover: hover) { .m-btn-2:hover { color: var(--color-2); } .m-btn-2:hover::after { transform: scale(60); } }
+.m-link { display: inline-flex; align-items: center; gap: 0.45em; font-family: var(--font-2); font-size: clamp(17px, 1.45vw, 21px); font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; text-decoration: none; }
+.m-link__label { position: relative; padding-block: 3px; }
+.m-link__label::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: var(--radius-2); background: currentColor; transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s cubic-bezier(.7, 0, .2, 1); }
+.m-link__arrow { width: 0.8em; height: 0.8em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; transition: transform .45s cubic-bezier(.7, 0, .2, 1); }
+@media (hover: hover) { .m-link:hover .m-link__label::after { transform: scaleX(1); } .m-link:hover .m-link__arrow { transform: translateX(4px); } }
+.m-link-2 { position: relative; display: inline-block; padding-block: 4px; font-family: var(--font-2); font-size: 15px; font-weight: 500; line-height: 1.2; letter-spacing: -0.005em; text-decoration: none; }
+.m-link-2::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; border-radius: var(--radius-2); background: currentColor; transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s cubic-bezier(.7, 0, .2, 1); }
+@media (hover: hover) { .m-link-2:hover::after { transform: scaleX(1); } }
+.m-icon { position: relative; isolation: isolate; display: inline-grid; place-items: center; width: 48px; height: 48px; flex: none; padding: 0; border: 1.5px solid currentColor; border-radius: var(--radius-2); background: transparent; color: inherit; cursor: pointer; transition: color .35s; }
+.m-icon::after { content: ""; position: absolute; inset: 3px; z-index: -1; border-radius: var(--radius-2); background: var(--color-3); transform: scale(0); transition: transform .45s cubic-bezier(.7, 0, .2, 1); }
+.m-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+@media (hover: hover) { .m-icon:hover { color: var(--color-2); } .m-icon:hover::after { transform: scale(1); } }
+.m-surface { border-radius: var(--radius-1); background: var(--color-4); color: var(--color-1); }
+.m-badge { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border: 1px solid color-mix(in srgb, currentColor 32%, transparent); border-radius: var(--radius-2); font-family: var(--font-2); font-size: 13px; font-weight: 500; line-height: 1; letter-spacing: 0; text-transform: none; font-style: normal; white-space: nowrap; }
+.m-field { display: block; width: 100%; min-height: 48px; padding: 10px 0; border: 0; border-bottom: 1.5px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 0; background: transparent; color: inherit; font-family: var(--font-2); font-size: 17px; font-weight: 400; line-height: 1.4; letter-spacing: 0; text-transform: none; font-style: normal; }
+.m-field:focus-visible { outline: none; border-bottom-color: var(--color-3); box-shadow: var(--shadow-2); }
+textarea.m-field { min-height: 112px; resize: vertical; }
+}
+</style>
+<style data-8b-part="section:navigation">
+@layer sections {
+#navigation { position: fixed; z-index: 40; inset: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 14px var(--space-1); pointer-events: none; }
+#navigation > * { pointer-events: auto; }
+#navigation .nav__brand { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: var(--radius-2); background: var(--color-1); color: var(--color-2); text-decoration: none; }
+#navigation .nav__brand img { height: 24px; width: auto; }
+#navigation .nav__links { margin-inline: auto; padding: 0 8px; border-radius: var(--radius-2); background: var(--color-1); color: var(--color-2); }
+#navigation .nav__links ul { display: flex; }
+#navigation .nav__cta { box-shadow: var(--shadow-3); }
+#navigation .nav__links a { display: block; margin: 0 14px; padding-block: 14px; }
+#navigation .nav__links a::after { bottom: 10px; }
+#navigation .nav__menu { display: none; margin-left: auto; }
+#navigation .menu { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto 1fr auto; padding: 14px var(--space-1) 32px; background: var(--color-1); color: var(--color-2); overflow-y: auto; }
+#navigation .menu[hidden] { display: none; }
+#navigation .menu__top { display: flex; justify-content: flex-end; }
+#navigation .menu__list { align-self: center; display: grid; gap: 6px; }
+#navigation .menu__list a { font-family: var(--font-1); font-size: clamp(42px, 13vw, 72px); font-weight: 800; line-height: 1; letter-spacing: -0.05em; text-decoration: none; }
+#navigation .menu__foot { color: var(--color-5); }
+@media (max-width: 899px) {
+  #navigation .nav__links, #navigation .nav__cta { display: none; }
+  #navigation .nav__menu { display: inline-flex; }
+}
+}
+@layer sections {
+#navigation #menu[popover]:not(:popover-open) { display: none; }
+}
+@layer base { #navigation :where(#menu[popover]) { position: static; inset: auto; margin: 0; border: 0; padding: 0; width: auto; height: auto; max-width: none; max-height: none; overflow: visible; color: inherit; background-color: transparent; } }
+</style>
+<style data-8b-part="section:hero">
+@layer sections {
+#hero { --ap: min(74vw, 44svh); position: relative; z-index: 3; display: grid; grid-template-rows: 1fr auto; min-height: max(100svh, 560px); padding: 0 var(--space-1); background: var(--color-1); color: var(--color-2); overflow: clip visible; }
+#hero .hero__intro { display: grid; justify-items: start; align-content: start; gap: 18px; max-width: 32rem; padding-top: clamp(92px, 14svh, 150px); }
+#hero .hero__lead { color: var(--color-2); font-size: clamp(22px, 2.2vw, 32px); }
+#hero .hero__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+#hero .hero__note { max-width: 26rem; color: var(--color-5); }
+#hero .hero__title { position: static; align-self: end; padding-bottom: clamp(18px, 5svh, 52px); white-space: nowrap; }
+#hero .hero__word, #hero .hero__mask, #hero .hero__glyphs { display: inline-block; }
+#hero .hero__period { position: static; display: inline-block; width: 0.19em; height: 0.19em; margin-left: 0.035em; border-radius: var(--radius-2); background: var(--color-3); vertical-align: baseline; }
+#hero .hero__stage { position: absolute; left: calc(50% - var(--ap) / 2); top: calc(57% - var(--ap) / 2); width: var(--ap); height: var(--ap); font-size: 16px; line-height: 0; }
+#hero .hero__aperture { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: var(--radius-2); background: var(--color-2); }
+#hero .hero__tint { position: absolute; inset: 0; background: var(--color-3); opacity: 0; }
+#hero .hero__orbit { position: absolute; inset: -9%; display: block; border-radius: var(--radius-2); border: 1px solid color-mix(in srgb, var(--color-2) 16%, transparent); }
+#hero .hero__moon { position: absolute; left: 50%; top: 0; width: 9%; height: 9%; margin: -4.5% 0 0 -4.5%; border-radius: var(--radius-2); background: var(--color-3); }
+@media (min-width: 900px) and (orientation: landscape) {
+  #hero { --ap: min(28vw, 52svh); }
+  #hero .hero__title { font-size: min(18.5vw, 34svh); }
+  #hero .hero__period { position: relative; background: transparent; }
+  #hero .hero__stage { left: 0; top: auto; bottom: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #hero .hero__stage { transform-origin: 50% 50%; }
+  @media (min-width: 900px) and (orientation: landscape) { #hero .hero__stage { transform-origin: 0 100%; } }
+  @keyframes hero-mask { from, to { clip-path: inset(-40% -8% 0 -8%); } }
+  @keyframes hero-rise { from { transform: translateY(92%); } }
+  @keyframes hero-swell { from { transform: scale(.72); } }
+  @keyframes hero-inflate { from { transform: scale(.36); } }
+  @keyframes hero-lift { from { transform: translateY(26px); } }
+  @keyframes hero-orbit { to { transform: rotate(360deg); } }
+}
+}
+</style>
+<style data-8b-part="section:statement">
+@layer sections {
+#statement { position: relative; padding: var(--space-2) var(--space-1) calc(var(--space-2) * 0.9); background: var(--color-2); }
+#statement .statement__title { font-size: clamp(38px, 7.2vw, 116px); }
+#statement .statement__line { display: block; }
+#statement .statement__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; margin-top: clamp(56px, 11vh, 120px); }
+#statement .statement__lead { max-width: 36rem; }
+#statement .statement__index ul { display: grid; gap: 12px; }
+@media (min-width: 900px) {
+  #statement .statement__body { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); align-items: start; }
+  #statement .statement__lead { font-size: clamp(24px, 2.35vw, 34px); line-height: 1.16; letter-spacing: -0.025em; }
+}
+}
+</style>
+<style data-8b-part="section:work">
+@layer sections {
+#work { position: relative; color: var(--color-2); }
+#work .work__plate { position: absolute; inset: 0 0 -2px; background: var(--color-1); }
+#work .work__stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: clamp(24px, 4vh, 48px); padding: var(--space-2) var(--space-1); }
+#work .work__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 40px; }
+#work .work__side { display: flex; align-items: center; gap: 18px; max-width: 34rem; min-width: 0; }
+#work .work__side > div { min-width: 0; }
+#work .work__pip { width: clamp(84px, 9vw, 132px); }
+#work .work__lead { color: var(--color-5); }
+#work .work__head h2 { font-size: clamp(36px, 5.6vw, 90px); }
+#work .work__badge { margin-top: 10px; color: var(--color-9); white-space: normal; min-height: 30px; height: auto; padding-block: 5px; line-height: 1.25; }
+#work .work__track { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+#work .case { position: relative; display: block; overflow: hidden; border-radius: var(--radius-1); background: var(--color-7); aspect-ratio: 4 / 5; }
+#work .case__media { position: absolute; inset: 0; overflow: hidden; }
+#work .case__media::after { content: ""; position: absolute; inset: 58% 0 0; background: linear-gradient(to top, color-mix(in srgb, var(--color-1) 90%, transparent), transparent); }
+#work .case__tag { position: absolute; z-index: 2; left: clamp(18px, 2vw, 28px); top: clamp(16px, 2vw, 24px); background: color-mix(in srgb, var(--color-1) 70%, transparent); }
+#work .case__text { position: absolute; z-index: 2; left: clamp(18px, 2.4vw, 36px); right: clamp(18px, 2.4vw, 36px); bottom: clamp(16px, 2.2vw, 30px); display: grid; gap: 8px; }
+#work .case__line { max-width: 30rem; color: var(--color-2); font-size: clamp(16px, 1.3vw, 20px); }
+#work .doc { position: absolute; inset: clamp(58px, 11%, 76px) clamp(16px, 2.6vw, 38px) 36% clamp(16px, 2.6vw, 38px); container-type: inline-size; display: grid; align-content: start; gap: 3cqw; padding: 4cqw; overflow: hidden; border-radius: 14px; background: var(--color-2); color: var(--color-1); font-family: var(--font-2); font-size: 3.4cqw; line-height: 1.3; box-shadow: 0 14px 40px rgb(0 0 0 / .4); }
+#work .doc__eyebrow { margin: 0; font-size: 3cqw; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-6); }
+#work .doc__bar { display: flex; align-items: center; gap: 1.6cqw; margin: -4cqw -4cqw 0; padding: 2.4cqw 4cqw; background: var(--color-4); color: var(--color-6); font-size: 3cqw; }
+#work .doc__bar i { width: 2.2cqw; height: 2.2cqw; border-radius: 50%; background: color-mix(in srgb, var(--color-1) 22%, transparent); }
+#work .doc__bar span { margin-left: 2cqw; }
+#work .doc__title { margin: 0; font-family: var(--font-1); font-size: 7cqw; font-weight: 600; line-height: 1.05; letter-spacing: -.02em; }
+#work .doc__rows { display: grid; gap: 2cqw; }
+#work .doc__line { display: block; height: 2.2cqw; border-radius: 99px; background: color-mix(in srgb, var(--color-1) 12%, transparent); }
+#work .doc__line--s { width: 62%; }
+#work .doc__row { display: flex; align-items: center; justify-content: space-between; gap: 3cqw; padding: 3cqw; border-radius: 10px; background: var(--color-4); font-size: 3.6cqw; font-weight: 500; }
+#work .price { font-family: var(--font-1); font-size: 9cqw; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+#work .price s { color: var(--color-6); font-size: .7em; text-decoration-thickness: .08em; text-decoration-color: var(--color-8); }
+#work .price b { color: var(--color-8); font-weight: 650; }
+#work .doc__flag { justify-self: start; padding: 1.2cqw 3cqw; border-radius: 99px; background: var(--color-8); color: var(--color-2); font-size: 3cqw; font-weight: 600; }
+#work .doc--slide { background: var(--color-1); color: var(--color-2); }
+#work .doc--slide .doc__eyebrow { color: var(--color-9); }
+#work .doc--slide .price { font-size: 17cqw; }
+#work .doc--slide .price s { color: var(--color-5); }
+#work .doc--slide .price b { color: var(--color-9); }
+#work .doc--slide .doc__line { background: color-mix(in srgb, var(--color-2) 22%, transparent); }
+#work .doc--poster { background: var(--color-8); color: var(--color-2); justify-items: center; text-align: center; align-content: center; }
+#work .doc--poster .doc__eyebrow { color: var(--color-2); }
+#work .doc--poster .price { font-size: 22cqw; }
+#work .doc--poster .price s { color: color-mix(in srgb, var(--color-2) 80%, transparent); text-decoration-color: var(--color-2); }
+#work .doc--poster .price b { color: var(--color-2); }
+#work .doc--poster .doc__flag { background: var(--color-1); justify-self: center; }
+#work .doc--brochure { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4cqw; padding: 3cqw; background: var(--color-4); align-content: stretch; }
+#work .doc--brochure > div { display: grid; align-content: start; gap: 2cqw; padding: 3cqw; border-radius: 8px; background: var(--color-2); }
+#work .doc--brochure .price { font-size: 8cqw; }
+@media (min-width: 700px) {
+  #work .work__track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #work .case { aspect-ratio: 16 / 11; }
+  #work .case:last-child:nth-child(odd) { grid-column: span 2; aspect-ratio: 16 / 6.5; }
+}
+}
+</style>
+<style data-8b-part="section:again">
+@layer sections {
+#again { position: relative; background: var(--color-4); color: var(--color-1); }
+#again .again__stage { position: relative; padding: calc(var(--space-2) * 0.7) var(--space-1) var(--space-2); }
+#again .again__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 40px; }
+#again .again__lead { max-width: 27rem; color: var(--color-6); }
+#again .again__swing { margin-top: clamp(40px, 7vh, 72px); }
+#again .again__wheel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+#again .partner__card { position: relative; display: grid; align-content: start; gap: 12px; overflow: hidden; padding: clamp(16px, 1.6vw, 24px); border: 1px solid color-mix(in srgb, var(--color-1) 12%, transparent); border-radius: var(--radius-1); background: var(--color-2); aspect-ratio: 4 / 5; box-shadow: 0 10px 30px color-mix(in srgb, var(--color-1) 10%, transparent); }
+#again .finding__kind { justify-self: start; color: var(--color-8); }
+#again .partner__name { font-size: clamp(22px, 1.9vw, 30px); }
+#again .finding__quote { display: grid; gap: 4px; padding: 10px 12px; border-left: 3px solid var(--color-6); border-radius: 4px 10px 10px 4px; background: var(--color-4); }
+#again .finding__quote--found { border-left-color: var(--color-8); }
+#again .finding__label { color: var(--color-6); font-family: var(--font-2); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+#again .finding__quote p { font-size: clamp(14px, 1.15vw, 17px); line-height: 1.3; }
+#again .finding__quote mark { background: color-mix(in srgb, #ffc94a 55%, transparent); color: inherit; padding: 0 2px; border-radius: 3px; }
+#again .finding__why { color: var(--color-6); font-size: 14px; }
+@media (min-width: 640px) { #again .again__wheel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { #again .again__wheel { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+}
+</style>
+<style data-8b-part="section:capabilities">
+@layer sections {
+#capabilities { position: relative; padding: calc(var(--space-2) * 0.6) var(--space-1) var(--space-2); background: var(--color-2); color: var(--color-1); }
+#capabilities .capabilities__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px 40px; margin-bottom: clamp(40px, 7vh, 80px); }
+#capabilities .capabilities__lead { max-width: 27rem; color: var(--color-6); }
+#capabilities .capabilities__deck { display: grid; gap: 20px; }
+#capabilities .service { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: clamp(18px, 2.4vw, 34px); overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-1) 10%, transparent); box-shadow: var(--shadow-1); }
+#capabilities .service__text { display: flex; flex-direction: column; gap: 16px; }
+#capabilities .service__line { max-width: 30rem; color: var(--color-6); }
+#capabilities .service__tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; color: var(--color-6); }
+#capabilities .service__media { overflow: hidden; border-radius: var(--radius-3); aspect-ratio: 16 / 10; }
+#capabilities .service__media { border: 1px solid color-mix(in srgb, var(--color-1) 12%, transparent); background: var(--color-2); }
+#capabilities .service__media img { width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
+#capabilities .service__shade { position: absolute; inset: 0; background: var(--color-1); opacity: 0; pointer-events: none; }
+@media (min-width: 900px) {
+  #capabilities .service { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 3vw, 48px); height: min(62svh, 560px); min-height: 400px; }
+  #capabilities .service__media { aspect-ratio: auto; height: 100%; }
+}
+}
+</style>
+<style data-8b-part="section:method">
+@layer sections {
+#method { position: relative; padding: var(--space-2) var(--space-1); background: var(--color-2); }
+#method .method__head { display: grid; gap: 24px; max-width: 60rem; margin-bottom: clamp(48px, 9vh, 110px); }
+#method .method__lead { max-width: 34rem; }
+#method .method__body { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 20px; align-items: start; }
+#method .method__ring { position: relative; grid-column: 2; grid-row: 1; width: 100%; aspect-ratio: 1; }
+#method .method__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; rotate: -90deg; }
+#method .method__track { fill: none; stroke: color-mix(in srgb, var(--color-1) 14%, transparent); stroke-width: 1.5; }
+#method .method__arc { fill: none; stroke: var(--color-3); stroke-width: 5; stroke-linecap: round; }
+#method .method__station { position: absolute; left: calc(50% + 42.5% * var(--x)); top: calc(50% + 42.5% * var(--y)); width: 9%; height: 9%; margin: -4.5% 0 0 -4.5%; border-radius: var(--radius-2); background: var(--color-3); }
+#method .method__arm { position: absolute; inset: 7.5%; }
+#method .method__runner { position: absolute; left: 50%; top: 0; width: 32%; height: 32%; margin: -16% 0 0 -16%; overflow: hidden; border: 3px solid var(--color-3); border-radius: var(--radius-2); background: var(--color-2); }
+#method .method__steps { grid-column: 1; grid-row: 1; display: grid; gap: clamp(56px, 18vh, 170px); }
+#method .step { display: grid; gap: 14px; max-width: 34rem; }
+#method .step__text { color: var(--color-6); }
+@media (min-width: 900px) {
+  #method .method__runner { width: 24%; height: 24%; margin: -12% 0 0 -12%; }
+  #method .method__body { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 7vw; }
+  #method .method__ring { grid-column: 1; width: min(100%, 50svh); justify-self: center; }
+  #method .method__steps { grid-column: 2; padding-block: 8svh 14svh; }
+}
+}
+</style>
+<style data-8b-part="section:studio">
+@layer sections {
+#studio { position: relative; padding: var(--space-2) var(--space-1); background: var(--color-2); }
+#studio .studio__head { display: grid; gap: 28px; margin-bottom: clamp(48px, 8vh, 96px); }
+#studio .studio__lead { max-width: 42rem; }
+#studio .studio__collage { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#studio .shot { position: relative; overflow: hidden; border-radius: var(--radius-3); background: var(--color-4); container-type: inline-size; }
+#studio .shot > img { width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
+#studio .shot--pip { display: grid; place-items: center; }
+#studio .shot--pip .shot__pip { position: absolute; inset: 0; display: grid; place-items: center; }
+#studio .shot--pip .pip-sprite { --pip-size: 96cqw; transform: translateY(13%); }
+#studio .shot figcaption { position: absolute; z-index: 2; left: 12px; bottom: 12px; }
+#studio .shot--wide { grid-column: span 2; aspect-ratio: 3 / 2; }
+#studio .shot--tall { aspect-ratio: 3 / 4; }
+#studio .shot--blush { background: #fce4ed; }
+#studio .shot--ink { background: var(--color-1); color: var(--color-2); }
+#studio .shot--sand { background: #e9e5df; }
+#studio .studio__roles { grid-column: span 2; display: grid; align-content: start; gap: 18px; padding-top: 24px; }
+#studio .studio__roles ul { display: grid; }
+#studio .role { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 12px 0; border-top: 1px solid color-mix(in srgb, var(--color-1) 16%, transparent); }
+#studio .role__place { color: var(--color-6); }
+@media (min-width: 900px) {
+  #studio .studio__head { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: end; column-gap: 6vw; }
+  #studio .studio__collage { display: block; aspect-ratio: 1.85; }
+  #studio .shot { position: absolute; }
+  #studio .shot:nth-child(1) { left: 0; top: 0; width: 34%; }
+  #studio .shot:nth-child(2) { left: 37%; top: 5.5%; width: 19%; }
+  #studio .shot:nth-child(3) { left: 8%; top: 47%; width: 20%; }
+  #studio .shot:nth-child(4) { left: 59%; top: 0; width: 41%; }
+  #studio .shot:nth-child(5) { left: 31%; top: 53.3%; width: 36%; }
+  #studio .studio__roles { position: absolute; left: 71%; top: 55%; width: 29%; padding-top: 0; }
+  #studio .shot--wide.shot--pip .pip-sprite { --pip-size: 66cqw; }
+}
+}
+</style>
+<style data-8b-part="section:journal">
+@layer sections {
+#journal { position: relative; padding: calc(var(--space-2) * 0.6) var(--space-1) var(--space-2); background: var(--color-2); }
+#journal .journal__head { margin-bottom: clamp(40px, 7vh, 88px); }
+#journal .journal__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
+#journal .journal__frame { position: relative; overflow: hidden; border-radius: var(--radius-1); background: var(--color-4); aspect-ratio: 3 / 2; }
+#journal .journal__shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
+#journal .journal__shot:first-child { z-index: 1; }
+#journal .journal__list { display: grid; gap: clamp(36px, 8vh, 72px); }
+#journal .story { display: grid; gap: 12px; max-width: 36rem; padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--color-1) 16%, transparent); }
+#journal .story__meta { color: var(--color-6); }
+#journal .story__meta span { color: var(--color-8); font-weight: 600; }
+#journal .story__text { color: var(--color-6); }
+@media (min-width: 900px) {
+  #journal .journal__body { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 5vw; }
+  #journal .journal__frame { aspect-ratio: 3 / 2; }
+  #journal .journal__list { gap: clamp(64px, 18vh, 170px); padding-block: 6svh 10svh; }
+}
+}
+</style>
+<style data-8b-part="section:faq">
+@layer sections {
+#faq { position: relative; display: grid; gap: 40px; padding: var(--space-2) var(--space-1); background: var(--color-2); border-top: 1px solid color-mix(in srgb, var(--color-1) 12%, transparent); }
+#faq .faq__title { font-size: clamp(48px, 7.2vw, 116px); }
+#faq .faq__item { border-bottom: 1px solid color-mix(in srgb, var(--color-1) 16%, transparent); }
+#faq .faq__item:first-child { border-top: 1px solid color-mix(in srgb, var(--color-1) 16%, transparent); }
+#faq summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 0; cursor: pointer; list-style: none; }
+#faq summary::-webkit-details-marker { display: none; }
+#faq .faq__mark { position: relative; flex: none; width: 34px; height: 34px; border: 1.5px solid var(--color-1); border-radius: var(--radius-2); }
+#faq .faq__mark::after { content: ""; position: absolute; inset: 0; margin: auto; width: 10px; height: 10px; border-radius: var(--radius-2); background: var(--color-3); transition: transform .45s cubic-bezier(.7, 0, .2, 1); }
+#faq details[open] .faq__mark::after { transform: scale(3.1); }
+#faq .faq__answer { max-width: 40rem; padding: 0 0 26px; color: var(--color-6); }
+@media (hover: hover) { #faq summary:hover .faq__mark::after { transform: scale(1.8); } #faq details[open] summary:hover .faq__mark::after { transform: scale(3.1); } }
+@media (min-width: 900px) { #faq { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 6vw; } }
+}
+</style>
+<style data-8b-part="section:contact">
+@layer sections {
+#contact { position: relative; padding: var(--space-2) var(--space-1); background: var(--color-4); color: var(--color-1); }
+#contact .contact__title { font-size: min(19vw, calc((100vw - 2 * var(--space-1)) / (var(--len) * 0.6))); line-height: 0.95; white-space: nowrap; }
+#contact .contact__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; margin-top: clamp(40px, 8vh, 88px); }
+#contact .contact__info { display: grid; align-content: start; gap: 24px; }
+#contact .contact__lead { max-width: 30rem; }
+#contact .contact__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+#contact .contact__shot { margin: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-1) 14%, transparent); border-radius: var(--radius-3); background: var(--color-2); }
+#contact .contact__shot img { width: 100%; height: auto; }
+#contact .contact__shot figcaption { padding: 10px 14px; color: var(--color-6); border-top: 1px solid color-mix(in srgb, var(--color-1) 10%, transparent); }
+#contact .verdict { display: grid; gap: 4px; padding: clamp(18px, 2.4vw, 32px); border: 1px solid color-mix(in srgb, var(--color-1) 12%, transparent); background: var(--color-2); box-shadow: 0 14px 40px color-mix(in srgb, var(--color-1) 10%, transparent); }
+#contact .verdict__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-bottom: 14px; }
+#contact .verdict__row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 18px; align-items: center; padding: 18px 0; border-top: 1px solid color-mix(in srgb, var(--color-1) 14%, transparent); }
+#contact .verdict__face { width: 64px; }
+#contact .verdict__text { display: grid; gap: 6px; justify-items: start; }
+#contact .verdict__text p { color: var(--color-6); }
+#contact .verdict__state { color: var(--color-1); }
+@media (max-width: 699px) { #contact .contact__title { white-space: normal; font-size: clamp(40px, 12.5vw, 64px); } }
+@media (min-width: 1000px) { #contact .contact__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 6vw; } }
+}
+</style>
+<style data-8b-part="section:footer">
+@layer sections {
+#footer { --ap: min(23vw, 40svh); position: relative; padding: clamp(80px, 12vh, 140px) var(--space-1) 28px; background: var(--color-1); color: var(--color-2); overflow: clip; }
+#footer .footer__bye { position: relative; padding-top: var(--ap); white-space: nowrap; font-size: min(17vw, 28svh); }
+#footer .footer__word { display: inline-block; }
+#footer .footer__period { position: relative; display: inline-block; width: 0.19em; height: 0.19em; margin-left: 0.035em; vertical-align: baseline; }
+#footer .footer__aperture { position: absolute; left: 0; bottom: 0; width: var(--ap); height: var(--ap); overflow: hidden; border-radius: var(--radius-2); background: var(--color-2); transform-origin: 0 100%; }
+#footer .footer__tint { position: absolute; inset: 0; background: var(--color-3); opacity: 0; }
+#footer .footer__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: clamp(28px, 5vh, 56px); }
+#footer .footer__cta p { color: var(--color-5); max-width: 26rem; }
+#footer .footer__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 24px; margin-top: clamp(48px, 9vh, 96px); padding-top: 32px; border-top: 1px solid color-mix(in srgb, var(--color-2) 16%, transparent); }
+#footer .footer__col { display: grid; align-content: start; gap: 6px; }
+#footer .footer__brand { grid-column: 1 / -1; display: grid; align-content: start; gap: 14px; }
+#footer .footer__brand img { height: 30px; width: auto; }
+#footer .footer__brand p { color: var(--color-5); max-width: 22rem; }
+#footer .footer__label { margin-bottom: 8px; color: var(--color-5); }
+#footer .footer__legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 56px; color: var(--color-5); }
+#footer .footer__legal p { max-width: 44rem; }
+@media (min-width: 900px) {
+  #footer .footer__bye { font-size: min(15vw, 30svh); }
+  #footer .footer__grid { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); }
+  #footer .footer__brand { grid-column: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes footer-turn { to { transform: rotate(360deg); } }
+}
+}
+</style>
+<style data-8b-part="pip">
+@layer sections {
+.pip-face { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-2); background: var(--color-2); flex: none; }
+.pip-face--ink { background: var(--color-1); }
+.pip-slot { position: absolute; left: -17.5%; top: 4%; display: block; width: 135%; height: 135%; background: url(brand/pip/cube-directions.webp) 50% 50% / 300% 300% no-repeat; }
+.pip-slot.is-live { background: none; }
+.pip-slot .pip-sprite { --pip-size: 100%; }
+.shot__pip > span { display: block; }
+.service__pip { position: absolute; z-index: 2; right: clamp(14px, 2vw, 28px); bottom: clamp(14px, 2vw, 28px); width: clamp(72px, 8vw, 104px); border: 2px solid var(--color-2); box-shadow: 0 6px 20px rgb(0 0 0 / .18); }
+.journal__pip { position: absolute; z-index: 3; right: 14px; bottom: 14px; width: clamp(64px, 8vw, 100px); border: 2px solid var(--color-2); box-shadow: 0 6px 20px rgb(0 0 0 / .18); }
+.runner__pip { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: var(--radius-2); }
+.ill-note { display: inline-flex; align-items: center; gap: 8px; }
+.ill-note::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-3); flex: none; }
+}
+</style>
+<style data-8b-part="motion" media="(prefers-reduced-motion: no-preference) and (scripting: enabled)">
+@supports (animation-timeline: view()) and (order: sibling-index()) {
+@layer scenes {
+html { --ease-expo-inout: linear(0, 0.0018 16%, 0.0048 20.5%, 0.0101 24.2%, 0.0187 27.6%, 0.031 30.6%, 0.0475 33.3%, 0.0681 35.7%, 0.0824 37%, 0.0979 38.2%, 0.116 39.4%, 0.1353 40.5%, 0.1577 41.6%, 0.181 42.6%, 0.2077 43.6%, 0.2349 44.5%, 0.2657 45.4%, 0.2965 46.2%, 0.3308 47%, 0.3641 47.7%, 0.4009 48.4%, 0.4354 49%, 0.4731 49.6%, 0.5462 50.7%, 0.5991 51.6%, 0.6309 52.2%, 0.66 52.8%, 0.6869 53.4%, 0.7155 54.1%, 0.745 54.9%, 0.7714 55.7%, 0.7979 56.6%, 0.8215 57.5%, 0.8423 58.4%, 0.8628 59.4%, 0.8807 60.4%, 0.8979 61.5%, 0.914 62.7%, 0.9288 64%, 0.9422 65.4%, 0.9533 66.8%, 0.963 68.3%, 0.9719 70%, 0.9851 73.7%, 0.9929 77.6%, 0.9975 82.5%, 0.9994 88.7%, 1); --ease-expo-out: linear(0, 0.086 1.3%, 0.1291 2%, 0.1702 2.7%, 0.2463 4.1%, 0.3201 5.6%, 0.3864 7.1%, 0.4501 8.7%, 0.5071 10.3%, 0.5612 12%, 0.6122 13.8%, 0.6574 15.6%, 0.7016 17.6%, 0.7404 19.6%, 0.776 21.7%, 0.8084 23.9%, 0.8376 26.2%, 0.8648 28.7%, 0.8861 31%, 0.9058 33.5%, 0.9231 36.1%, 0.9385 38.9%, 0.9516 41.8%, 0.9629 44.9%, 0.9723 48.2%, 0.98 51.7%, 0.9903 59%, 0.9964 68%, 0.9991 79.6%, 1); }
+[data-8b-motion~="iris"] { animation-name: motion-iris-clippath; animation-duration: 1.15s; animation-delay: 0s; animation-timing-function: var(--ease-expo-inout); animation-fill-mode: both; animation-play-state: paused; }
+[data-8b-motion~="iris"].is-in { animation-play-state: running; }
+[data-8b-motion~="iris"] img { animation-name: motion-iris-img-scale; animation-duration: 1.5s; animation-delay: 0.15s; animation-timing-function: var(--ease-expo-out); animation-fill-mode: both; animation-play-state: paused; transform: none; }
+[data-8b-motion~="iris"].is-in img { animation-play-state: running; }
+@keyframes motion-iris-clippath { 0% { clip-path: circle(0% at 50% 50%); } 99.998% { clip-path: circle(75% at 50% 50%); } 100% { clip-path: none; } }
+@keyframes motion-iris-img-scale { 0% { scale: 1.2; } 100% { scale: 1; } }
+[data-8b-motion~="rise"] { animation-name: motion-rise; animation-duration: 0.95s; animation-timing-function: var(--ease-expo-out); animation-fill-mode: both; animation-play-state: paused; }
+[data-8b-motion~="rise"] .m-dot { animation-name: motion-rise-dot; animation-duration: 0.75s; animation-delay: 0.42s; animation-timing-function: linear(0 0%, 0.1084 2.15%, 0.2102 4.3%, 0.3076 6.5%, 0.3985 8.7%, 0.483 10.9%, 0.5631 13.15%, 0.6386 15.45%, 0.7077 17.75%, 0.7722 20.1%, 0.8306 22.45%, 0.8843 24.85%, 0.9332 27.3%, 0.9771 29.8%, 1.0154 32.3%, 1.0489 34.85%, 1.0781 37.5%, 1.1161 42.05%, 1.1408 46.8%, 1.1528 51.8%, 1.1521 57.2%, 1.1425 61.85%, 1.1244 67.05%, 1.0446 83.7%, 1.0204 89.55%, 1.005 95.05%, 1 100%); animation-fill-mode: both; animation-play-state: paused; }
+[data-8b-motion~="rise"].is-in, [data-8b-motion~="rise"].is-in .m-dot { animation-play-state: running; }
+@keyframes motion-rise { 0% { translate: 0 38%; clip-path: inset(0% -6% 100% -6%); } 99.998% { translate: 0 0; clip-path: inset(-30% -6% -30% -6%); } 100% { translate: none; clip-path: none; } }
+@keyframes motion-rise-dot { 0% { scale: 0; translate: 0 -260%; } 99.998% { scale: 1; translate: 0 0; } 100% { scale: none; translate: none; } }
+[data-8b-motion~="ink"] { view-timeline: --motion-ink block; }
+[data-8b-motion~="ink"] .w { --motion-ink-t: calc(0.3 + 0.06 * (var(--n) - 1)); animation-name: motion-ink; animation-timeline: --motion-ink; animation-range: cover calc(12vh + (100% - 80vh) * var(--i) * 0.06 / var(--motion-ink-t)) cover calc(12vh + (100% - 80vh) * (var(--i) * 0.06 + 0.3) / var(--motion-ink-t)); animation-timing-function: linear; animation-fill-mode: both; }
+@keyframes motion-ink { 0% { opacity: 0.16; } 100% { opacity: 1; } }
+[data-8b-motion~="arrive"] [data-8b-items] > * { animation-name: motion-arrive; animation-duration: 0.8s; animation-delay: calc(var(--i) * 0.07s); animation-timing-function: var(--ease-expo-out); animation-fill-mode: both; animation-play-state: paused; }
+[data-8b-motion~="arrive"].is-in [data-8b-items] > * { animation-play-state: running; }
+@keyframes motion-arrive { 0% { translate: 0 70%; opacity: 0; } 100% { translate: 0 0; opacity: 1; } }
+}
+}
+</style>
+<style data-8b-part="scene:hero" media="(prefers-reduced-motion: no-preference) and (scripting: enabled)">
+@property --hero-p1 { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --hero-p2 { syntax: '<number>'; inherits: false; initial-value: 0; }
+@supports (animation-timeline: view()) and (order: sibling-index()) {
+@layer scenes {
+  #hero .hero__mask { animation: hero-mask .95s linear backwards; }
+  #hero .hero__glyphs { animation: hero-rise .95s cubic-bezier(.16, .84, .24, 1) backwards; }
+  #hero .hero__stage { animation: hero-swell 1.1s cubic-bezier(.2, .9, .25, 1.12) backwards; }
+  #hero .hero__intro { animation: hero-lift .9s .12s cubic-bezier(.16, .84, .24, 1) backwards; }
+  #hero .hero__orbit { animation: hero-orbit 13s linear infinite; }
+  @media (min-width: 900px) and (orientation: landscape) { #hero .hero__stage { animation-name: hero-inflate; } }
+}
+@layer scenes {
+html { --ease-power1-inout: linear(0, 0.0019 3.1%, 0.0077 6.2%, 0.0173 9.3%, 0.0313 12.5%, 0.0487 15.6%, 0.0699 18.7%, 0.095 21.8%, 0.125 25%, 0.1602 28.3%, 0.201 31.7%, 0.2464 35.1%, 0.2964 38.5%, 0.3478 41.7%, 0.4032 44.9%, 0.4551 47.7%, 0.5713 53.7%, 0.6163 56.2%, 0.6589 58.7%, 0.7066 61.7%, 0.7508 64.7%, 0.7913 67.7%, 0.8295 70.8%, 0.8689 74.4%, 0.9041 78.1%, 0.933 81.7%, 0.9574 85.4%, 0.9758 89%, 0.9893 92.7%, 0.9973 96.3%, 1); --ease-power3-in: linear(0, 0.0006 15.7%, 0.0039 25%, 0.0117 32.9%, 0.0248 39.7%, 0.0342 43%, 0.0456 46.2%, 0.0591 49.3%, 0.0742 52.2%, 0.0915 55%, 0.1116 57.8%, 0.1331 60.4%, 0.1575 63%, 0.1863 65.7%, 0.2176 68.3%, 0.2527 70.9%, 0.2903 73.4%, 0.3301 75.8%, 0.374 78.2%, 0.422 80.6%, 0.4723 82.9%, 0.5269 85.2%, 0.5835 87.4%, 0.6445 89.6%, 0.7071 91.7%, 0.7741 93.8%, 0.8458 95.9%, 0.9224 98%, 1); }
+#hero { view-timeline: --hero-t1 block; }
+#hero:has(+ #statement) .hero__aperture {
+  --hero-dx: calc(var(--statement-dot-px) + var(--statement-dot-w) / 2 - var(--hero-ap-px) - var(--hero-ap-w) / 2);
+  --hero-dy: calc(var(--statement-dot-py) + var(--statement-dot-h) / 2 - var(--hero-ap-py) - var(--hero-ap-h) / 2);
+  --hero-s: calc(var(--statement-dot-w-n) / var(--hero-ap-w-n));
+  animation-name: hero-exit-p1, hero-exit-p2; animation-timeline: --hero-t1; animation-range: cover calc(100% - 100vh) cover calc(100% - 30vh); animation-timing-function: var(--ease-power1-inout), var(--ease-power3-in); animation-fill-mode: both;
+  translate: calc(var(--hero-dx) * var(--hero-p1)) calc(var(--hero-dy) * var(--hero-p1));
+  scale: calc(1 + (var(--hero-s) - 1) * var(--hero-p2));
+}
+#hero:has(+ #statement) .hero__tint { animation-name: hero-span-hero-tint-opacity; animation-timeline: --hero-t1; animation-range: cover calc(100% - 72vh) cover calc(100% - 30vh); animation-timing-function: cubic-bezier(0.3333, 0, 0.6667, 0); animation-fill-mode: both; }
+#hero .hero__orbit { animation-name: hero-orbit, hero-span-hero-orbit-opacity; animation-duration: 13s, auto; animation-iteration-count: infinite, 1; animation-timing-function: linear; animation-fill-mode: none, both; animation-timeline: auto, --hero-t1; animation-range: normal, cover calc(100% - 100vh) cover calc(100% - 79vh); }
+#hero .hero__intro { animation-name: hero-lift, hero-div-hero-intro-translate; animation-duration: .9s, auto; animation-delay: .12s, 0s; animation-timing-function: cubic-bezier(.16, .84, .24, 1), cubic-bezier(0.3333, 0, 0.6667, 0.3333); animation-fill-mode: backwards, both; animation-timeline: auto, --hero-t1; animation-range: normal, cover calc(100% - 100vh) cover calc(100% - 30vh); }
+@media (min-width: 900px) and (orientation: landscape) {
+  #hero .hero__word { animation-name: hero-span-hero-word-translate; animation-timeline: --hero-t1; animation-range: cover calc(100% - 100vh) cover calc(100% - 30vh); animation-timing-function: cubic-bezier(0.3333, 0, 0.6667, 0.3333); animation-fill-mode: both; }
+}
+@keyframes hero-exit-p1 { 0% { --hero-p1: 0; } 100% { --hero-p1: 1; } }
+@keyframes hero-exit-p2 { 0% { --hero-p2: 0; } 100% { --hero-p2: 1; } }
+@keyframes hero-span-hero-orbit-opacity { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes hero-span-hero-word-translate { 0% { translate: 0 0; } 100% { translate: -14% 0; } }
+@keyframes hero-div-hero-intro-translate { 0% { translate: 0 0; } 100% { translate: 0 -70px; } }
+@keyframes hero-span-hero-tint-opacity { 0% { opacity: 0; } 100% { opacity: 1; } }
+}
+}
+</style>
+<style data-8b-part="scene:statement" media="(prefers-reduced-motion: no-preference) and (scripting: enabled)">
+@supports (animation-timeline: view()) and (order: sibling-index()) {
+@layer scenes {
+#statement { view-timeline: --statement-t1 block; }
+#statement .statement__line, #statement .statement__dot { animation-timeline: --statement-t1; animation-fill-mode: both; }
+#statement .statement__line { animation-timing-function: cubic-bezier(0.3333, 1, 0.6667, 1); }
+#statement .statement__line:nth-of-type(1) { animation-name: statement-line-1; animation-range: cover 0% cover 56vh; }
+#statement .statement__line:nth-of-type(2) { animation-name: statement-line-2; animation-range: cover 8.4vh cover 64.4vh; }
+#statement .statement__dot { animation-name: statement-dot-scale; animation-range: cover 63vh cover 70vh; animation-timing-function: linear; }
+@keyframes statement-line-1 { 0% { translate: -6% 85%; } 100% { translate: 0 0; } }
+@keyframes statement-line-2 { 0% { translate: 9% 85%; } 100% { translate: 0 0; } }
+@keyframes statement-dot-scale { 0% { scale: 0; } 100% { scale: 1; } }
+}
+}
+</style>
+<style data-8b-part="scene:work" media="(prefers-reduced-motion: no-preference) and (scripting: enabled)">
+@property --work-p { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --work-q { syntax: '<number>'; inherits: false; initial-value: 0; }
+@supports (animation-timeline: view()) and (order: sibling-index()) {
+@layer scenes {
+  #work { --work-run: round(max(0px, var(--work-track-w, 0px) - var(--work-cw, 100vw) + 2 * var(--space-1)), 1px); height: calc(100svh + var(--work-run)); }
+  #work .work__stage { position: sticky; top: 0; height: 100svh; min-height: 560px; padding-top: clamp(84px, 13svh, 120px); padding-bottom: clamp(24px, 5svh, 48px); grid-template-rows: auto minmax(0, 1fr); overflow: clip; }
+  #work .work__window { display: flex; align-items: center; min-height: 0; transform-origin: 0 50%; }
+  #work .work__track { display: flex; gap: clamp(14px, 1.6vw, 24px); width: max-content; height: min(100%, 64svh); }
+  #work .case { width: auto; height: 100%; aspect-ratio: 4 / 5; flex: none; }
+  @media (min-width: 700px) { #work .case { aspect-ratio: 16 / 10.5; } }
+}
+@layer scenes {
+#work { view-timeline: --work-t1 block; }
+#work .work__plate { animation-name: work-plate-clip; animation-timeline: --work-t1; animation-range: cover 0% cover 85vh; animation-timing-function: cubic-bezier(0.3333, 0.6667, 0.6667, 1); animation-fill-mode: both; }
+#work .work__track { animation-name: work-run; animation-timeline: --work-t1; animation-range: cover 100vh cover calc(100% - 100vh); animation-timing-function: linear; animation-fill-mode: both; translate: calc(var(--work-p) * var(--work-run) * -1) 0; }
+#work .case__img { animation-name: work-img-drift; animation-timeline: --work-t1; animation-range: cover 100vh cover calc(100% - 100vh); animation-timing-function: linear; animation-fill-mode: both; }
+#work .work__window, #work .case { animation-timeline: --work-t1; animation-range: cover calc(100% - 100vh) cover calc(100% - 30vh); animation-timing-function: cubic-bezier(0.3333, 0, 0.6667, 0.3333); animation-fill-mode: both; }
+#work .work__window { animation-name: work-window-sweep; }
+#work .case {
+  --work-r: 95vw;
+  --work-off: calc(var(--work-case-x) + var(--work-case-w) / 2 - var(--work-run) - 50vw);
+  --work-a: calc(var(--work-off) / var(--work-r));
+  animation-name: work-bend;
+  translate: calc(var(--work-q) * (var(--work-r) * sin(var(--work-a)) - var(--work-off))) calc(var(--work-q) * var(--work-r) * (1 - cos(var(--work-a))));
+  rotate: calc(var(--work-q) * var(--work-a) * 1rad);
+}
+@media (max-width: 699px) { #work .case { --work-r: 210vw; } }
+@keyframes work-plate-clip { 0% { clip-path: inset(0% 3.2% round 44px); } 100% { clip-path: inset(0%); } }
+@keyframes work-run { 0% { --work-p: 0; } 100% { --work-p: 1; } }
+@keyframes work-img-drift { 0% { translate: -5% 0; } 100% { translate: 5% 0; } }
+@keyframes work-window-sweep { 0% { translate: 0 0; } 100% { translate: -20vw 0; } }
+@keyframes work-bend { 0% { --work-q: 0; } 100% { --work-q: 1; } }
+}
+}
+</style>
+<style data-8b-part="scene:again" media="(prefers-reduced-motion: no-preference) and (scripting: enabled)">
+@property --again-p { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --again-p1 { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --again-p2 { syntax: '<number>'; inherits: false; initial-value: 0; }
+@supports (animation-timeline: view()) and (order: sibling-index()) {
+@layer scenes {
+  #again {
+    --again-cmax: 28vw;
+    --again-hb: calc(clamp(84px, 13svh, 120px) + var(--again-head-h, 0px));
+    --again-room: calc(max(100svh, 560px) - var(--again-hb) - 4vh);
+    --again-card: max(180px, min(var(--again-cmax), (var(--again-room) - 32px) / 1.25));
+    --again-arc-top: calc(var(--again-hb) + max(28px, (var(--again-room) - var(--again-card) * 1.25) * 0.4));
+    --again-radius: max(95vw, var(--again-card) * 3.3);
+    --again-step: calc(2 * asin((var(--again-card) + max(18px, 2.4vw)) / (2 * var(--again-radius))));
+    height: calc(100svh + round(var(--again-wheel-h-n, 0) * 42vh, 1px));
+  }
+  @media (max-width: 699px) { #again { --again-cmax: 70vw; } }
+  #again .again__stage { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: clip; padding-top: clamp(84px, 13svh, 120px); }
+  #again .again__swing { position: absolute; left: 50%; top: calc(var(--again-arc-top) + var(--again-radius)); width: 0; height: 0; margin: 0; }
+  #again .again__wheel { position: absolute; left: 0; top: 0; display: block; width: 0; height: auto; transform-origin: 0 0; }
+  #again .partner { position: relative; display: block; width: 0; height: 1px; transform-origin: 0 0; translate: 0 calc(var(--i) * -1px); rotate: calc(var(--i) * var(--again-step)); }
+  #again .partner__card { position: absolute; left: calc(var(--again-card) / -2); top: calc(var(--again-radius) * -1); width: var(--again-card); }
+}
+@layer scenes {
+#again { view-timeline: --again-t1 block; }
+#again .again__wheel { animation-name: again-turn; animation-timeline: --again-t1; animation-range: cover 70vh cover calc(100% - 100vh); animation-timing-function: linear; animation-fill-mode: both; rotate: calc(var(--again-step) * (0.55 - var(--again-p) * (var(--again-wheel-h-n, 0) + 0.1))); }
+#again .again__swing { animation-name: again-swing-p1, again-swing-p2; animation-timeline: --again-t1; animation-range: cover 0% cover 70vh; animation-timing-function: cubic-bezier(0.3333, 0.6667, 0.6667, 1), cubic-bezier(0.3333, 0, 0.6667, 0); animation-fill-mode: both;
+  rotate: calc((1 - var(--again-p1)) * max(4deg, asin(min(1, 30vw / var(--again-radius))) - var(--again-step) * 0.55));
+  translate: 0 calc((1 - var(--again-p2)) * (40px - var(--again-arc-top))); }
+#again .again__head { animation-name: again-head-rise; animation-timeline: --again-t1; animation-range: cover 0% cover 70vh; animation-timing-function: cubic-bezier(0.3333, 1, 0.6667, 1); animation-fill-mode: both; }
+@keyframes again-turn { 0% { --again-p: 0; } 100% { --again-p: 1; } }
+@keyframes again-swing-p1 { 0% { --again-p1: 0; } 100% { --again-p1: 1; } }
+@keyframes again-swing-p2 { 0% { --again-p2: 0; } 100% { --again-p2: 1; } }
+@keyframes again-head-rise { 0% { translate: 0 45%; } 100% { translate: 0 0; } }
+}
+}
+</style>
+<style data-8b-part="scene:capabilities" media="(prefers-reduced-motion: no-preference) and (scripting: enabled)">
+@supports (animation-timeline: view()) and (order: sibling-index()) {
+@layer scenes {
+  #capabilities .service { position: sticky; top: calc(clamp(80px, 12svh, 108px) + var(--i) * 14px); transform-origin: 50% 0; }
+}
+@layer scenes {
+#capabilities { timeline-scope: --capabilities-t1, --capabilities-t2, --capabilities-t3; }
+#capabilities .capabilities__deck > li:nth-of-type(2) { view-timeline: --capabilities-t1 block; }
+#capabilities .capabilities__deck > li:nth-of-type(3) { view-timeline: --capabilities-t2 block; }
+#capabilities .capabilities__deck > li:nth-of-type(4) { view-timeline: --capabilities-t3 block; }
+#capabilities .capabilities__deck > li:not(:last-child) { animation-name: capabilities-recede; }
+#capabilities .capabilities__deck > li:not(:last-child) > .service__shade { animation-name: capabilities-dim; }
+#capabilities .capabilities__deck > li:not(:last-child), #capabilities .capabilities__deck > li:not(:last-child) > .service__shade { animation-timing-function: linear; animation-fill-mode: both; animation-range: cover 0% cover calc(100vh - clamp(80px, 12svh, 108px) - (var(--i) + 1) * 14px); }
+#capabilities .capabilities__deck > li:nth-of-type(1), #capabilities .capabilities__deck > li:nth-of-type(1) > .service__shade { animation-timeline: --capabilities-t1; }
+#capabilities .capabilities__deck > li:nth-of-type(2), #capabilities .capabilities__deck > li:nth-of-type(2) > .service__shade { animation-timeline: --capabilities-t2; }
+#capabilities .capabilities__deck > li:nth-of-type(3), #capabilities .capabilities__deck > li:nth-of-type(3) > .service__shade { animation-timeline: --capabilities-t3; }
+@keyframes capabilities-recede { 0% { scale: 1; } 100% { scale: 0.9; } }
+@keyframes capabilities-dim { 0% { opacity: 0; } 100% { opacity: 0.55; } }
+}
+}
+</style>
+<style data-8b-part="scene:method" media="(prefers-reduced-motion: no-preference) and (scripting: enabled)">
+@supports (animation-timeline: view()) and (order: sibling-index()) {
+@layer scenes {
+  #method .method__ring { position: sticky; top: 104px; }
+  @media (min-width: 900px) { #method .method__ring { top: calc(50svh - min(25svh, 21vw)); } }
+}
+@layer scenes {
+#method { timeline-scope: --method-steps; }
+#method .method__steps { view-timeline: --method-steps block; }
+#method .method__arc, #method .method__arm, #method .step, #method .method__station { animation-timeline: --method-steps; animation-timing-function: linear; animation-fill-mode: both; }
+#method .method__arc { animation-name: method-draw; animation-range: cover 38vh cover calc(100% - 62vh); }
+#method .method__arm { animation-name: method-run; animation-range: cover 38vh cover calc(100% - 62vh); }
+#method .step { --method-at: max(0, var(--i) / var(--n) - 0.03); animation-name: method-light; animation-range: cover calc(38vh + (100% - 100vh) * var(--method-at)) cover calc(38vh + (100% - 100vh) * (var(--method-at) + 0.07)); }
+#method .method__station { --method-at: calc((sibling-index() - 2) / (sibling-count() - 2)); animation-name: method-swell; animation-range: cover calc(38vh + (100% - 100vh) * var(--method-at)) cover calc(38vh + (100% - 100vh) * (var(--method-at) + 0.14)); }
+#method .runner__pip { animation-name: method-run; animation-direction: reverse; animation-timeline: --method-steps; animation-range: cover 38vh cover calc(100% - 62vh); animation-timing-function: linear; animation-fill-mode: both; }
+@keyframes method-draw { 0% { stroke-dashoffset: 1px; } 100% { stroke-dashoffset: 0px; } }
+@keyframes method-run { 0% { rotate: 0deg; } 100% { rotate: 360deg; } }
+@keyframes method-light { 0% { opacity: 0.2; } 100% { opacity: 1; } }
+@keyframes method-swell { 0% { scale: 0.4; animation-timing-function: linear(0 0%, 0.1221 2.1%, 0.2364 4.2%, 0.3457 6.35%, 0.4474 8.5%, 0.5439 10.7%, 0.6328 12.9%, 0.7163 15.15%, 0.7926 17.4%, 0.8633 19.7%, 0.927 22%, 0.9851 24.35%, 1.0376 26.75%, 1.0842 29.2%, 1.125 31.7%, 1.1593 34.2%, 1.1885 36.8%, 1.208 38.95%, 1.2237 41.15%, 1.2441 45.7%, 1.2499 50.5%, 1.2413 55.6%, 1.2235 60.1%, 1.1954 65.1%, 1.0749 81.85%, 1.0357 88.1%, 1.0089 94.35%, 1.0022 97.25%, 1 100%); } 35.714% { scale: 1.35; animation-timing-function: linear; } 42.857% { scale: 1.35; } 100% { scale: 1; } }
+}
+}
+</style>
+<style data-8b-part="scene:studio" media="(prefers-reduced-motion: no-preference) and (scripting: enabled)">
+@property --studio-p { syntax: '<number>'; inherits: false; initial-value: 0; }
+@supports (animation-timeline: view()) and (order: sibling-index()) {
+@layer scenes {
+#studio .studio__collage { view-timeline: --studio-t1 block; --studio-len: calc(50% - 23vh); }
+@media (max-width: 899px) { #studio .studio__collage { --studio-len: 72vh; } }
+#studio .shot {
+  --studio-n: calc(sibling-count() - 1);
+  --studio-t: calc(1 + (var(--studio-n) - 1) * 0.08);
+  --studio-at: calc((var(--studio-n) - sibling-index()) * 0.08 / var(--studio-t));
+  --studio-dx: calc(var(--studio-collage-w) / 2 - (var(--studio-shot-x) - var(--studio-collage-x) + var(--studio-shot-w) / 2));
+  --studio-dy: calc(min(var(--studio-collage-h) / 2, 45vh) - (var(--studio-shot-y) - var(--studio-collage-y) + var(--studio-shot-h) / 2));
+  animation-name: studio-deal; animation-timeline: --studio-t1; animation-timing-function: cubic-bezier(0.3333, 1, 0.6667, 1); animation-fill-mode: both;
+  animation-range: cover calc(18vh + var(--studio-len) * var(--studio-at)) cover calc(18vh + var(--studio-len) * (var(--studio-at) + 1 / var(--studio-t)));
+  translate: calc(var(--studio-dx) * (1 - var(--studio-p))) calc(var(--studio-dy) * (1 - var(--studio-p)));
+  rotate: calc(var(--studio-tilt, 0deg) * (1 - var(--studio-p)));
+  scale: calc(0.66 + 0.34 * var(--studio-p));
+}
+@keyframes studio-deal { 0% { --studio-p: 0; } 100% { --studio-p: 1; } }
+}
+}
+</style>
+<style data-8b-part="scene:journal" media="(prefers-reduced-motion: no-preference) and (scripting: enabled)">
+@supports (animation-timeline: view()) and (order: sibling-index()) {
+@layer scenes {
+  #journal .journal__frame { position: sticky; z-index: 1; top: 80px; }
+  #journal .journal__shot:first-child { z-index: auto; }
+  @media (min-width: 900px) { #journal .journal__frame { top: calc(50svh - min(24svh, 18vw)); max-height: 60svh; } }
+}
+@layer scenes {
+html { --ease-power1-inout: linear(0, 0.0019 3.1%, 0.0077 6.2%, 0.0173 9.3%, 0.0313 12.5%, 0.0487 15.6%, 0.0699 18.7%, 0.095 21.8%, 0.125 25%, 0.1602 28.3%, 0.201 31.7%, 0.2464 35.1%, 0.2964 38.5%, 0.3478 41.7%, 0.4032 44.9%, 0.4551 47.7%, 0.5713 53.7%, 0.6163 56.2%, 0.6589 58.7%, 0.7066 61.7%, 0.7508 64.7%, 0.7913 67.7%, 0.8295 70.8%, 0.8689 74.4%, 0.9041 78.1%, 0.933 81.7%, 0.9574 85.4%, 0.9758 89%, 0.9893 92.7%, 0.9973 96.3%, 1); }
+#journal { timeline-scope: --journal-t2, --journal-t3, --journal-t4; }
+#journal .journal__list > .story { view-timeline-inset: 0; animation-name: journal-li-story-opacity; animation-timeline: --journal-item; animation-range: cover 16vh cover 43.2vh; animation-timing-function: linear; animation-fill-mode: both; }
+#journal .journal__list > li:first-of-type { animation-range: cover 16vh cover 50vh; }
+#journal .journal__list > li:nth-of-type(1) { view-timeline: --journal-item block; }
+#journal .journal__list > li:nth-of-type(2) { view-timeline: --journal-item block, --journal-t2 block; }
+#journal .journal__list > li:nth-of-type(3) { view-timeline: --journal-item block, --journal-t3 block; }
+#journal .journal__list > li:nth-of-type(4) { view-timeline: --journal-item block, --journal-t4 block; }
+#journal .journal__frame > img:is(:nth-of-type(2), :nth-of-type(3), :nth-of-type(4)) { animation-name: journal-img-journal-shot-clippath; animation-timing-function: var(--ease-power1-inout); }
+#journal .journal__frame > img:nth-of-type(2) { animation-timeline: --journal-t2; animation-range: cover 16vh cover 50vh; animation-fill-mode: both; }
+#journal .journal__frame > img:nth-of-type(3) { animation-timeline: --journal-t3; animation-range: cover 16vh cover 50vh; animation-fill-mode: both; }
+#journal .journal__frame > img:nth-of-type(4) { animation-timeline: --journal-t4; animation-range: cover 16vh cover 50vh; animation-fill-mode: both; }
+@keyframes journal-li-story-opacity { 0% { opacity: 0.25; } 100% { opacity: 1; } }
+@keyframes journal-img-journal-shot-clippath { 0% { clip-path: circle(0% at 50% 50%); } 100% { clip-path: circle(75% at 50% 50%); } }
+}
+}
+</style>
+<style data-8b-part="scene:contact" media="(prefers-reduced-motion: no-preference) and (scripting: enabled)">
+@supports (animation-timeline: view()) and (order: sibling-index()) {
+@layer scenes {
+html { --ease-power2-in: linear(0, 0, 0.0001, 0.0004, 0.001, 0.0019, 0.0034, 0.0054, 0.008, 0.0114, 0.0156, 0.0208, 0.027, 0.0343, 0.0429, 0.0527, 0.064, 0.0768, 0.0911, 0.1072, 0.125, 0.1447, 0.1664, 0.1901, 0.216, 0.2441, 0.2746, 0.3075, 0.343, 0.3811, 0.4219, 0.4655, 0.512, 0.5615, 0.6141, 0.6699, 0.729, 0.7914, 0.8574, 0.9269, 1); }
+#contact { view-timeline: --contact-t1 block; view-timeline-inset: 0; }
+#contact .contact__voice, #contact .m-dot { animation-timeline: --contact-t1; animation-fill-mode: both; transform: none; }
+#contact .contact__voice { animation-name: contact-span-contact-voice-fontweight, contact-span-contact-voice-scale; animation-range: cover 0% cover 85vh; animation-timing-function: linear; }
+#contact .m-dot { animation-name: contact-span-m-dot-scale, contact-span-m-dot-translate; animation-range: cover 63.75vh cover 85vh; animation-timing-function: cubic-bezier(0.3333, 0, 0.6667, 0), var(--ease-power2-in); }
+@keyframes contact-span-contact-voice-fontweight { 0% { font-weight: 400; } 100% { font-weight: 800; } }
+@keyframes contact-span-contact-voice-scale { 0% { scale: 0.82; } 100% { scale: 1; } }
+@keyframes contact-span-m-dot-scale { 0% { scale: 0; } 99.998% { scale: 0.9988; } 100% { scale: 1; } }
+@keyframes contact-span-m-dot-translate { 0% { translate: 0px -400%; } 99.998% { translate: 0px -0.48%; } 100% { translate: 0px 0px; } }
+}
+}
+</style>
+<style data-8b-part="scene:footer" media="(prefers-reduced-motion: no-preference) and (scripting: enabled)">
+@supports (animation-timeline: view()) and (order: sibling-index()) {
+@layer scenes {
+html { --ease-power2-inout: linear(0, 0.001 6.3%, 0.0052 10.9%, 0.0135 15%, 0.0266 18.8%, 0.0456 22.5%, 0.0703 26%, 0.1006 29.3%, 0.1373 32.5%, 0.1745 35.2%, 0.216 37.8%, 0.2638 40.4%, 0.3158 42.9%, 0.3645 45%, 0.4153 47%, 0.462 48.7%, 0.5521 51.8%, 0.6132 54.1%, 0.6753 56.7%, 0.7303 59.3%, 0.7822 62.1%, 0.8285 65%, 0.8689 68%, 0.9034 71.1%, 0.9289 73.9%, 0.9507 76.9%, 0.968 80%, 0.9814 83.3%, 0.9906 86.7%, 0.9965 90.4%, 0.9993 94.5%, 1); }
+#footer .m-text-2 { view-timeline: --footer-t1 block; view-timeline-inset: 0; }
+#footer .footer__aperture { animation-name: footer-aperture-swell; animation-timeline: --footer-t1; animation-range: cover calc(100% - 100vh) cover calc(100% - 55vh); animation-timing-function: var(--ease-power2-inout); animation-fill-mode: both; transform: none; }
+#footer .footer__word { animation-name: footer-span-footer-word-translate; animation-timeline: --footer-t1; animation-range: cover calc(100% - 100vh) cover calc(100% - 64vh); animation-timing-function: cubic-bezier(0.3333, 1, 0.6667, 1); animation-fill-mode: both; transform: none; }
+#footer .footer__tint { animation-name: footer-span-footer-tint-opacity; animation-timeline: --footer-t1; animation-range: cover calc(100% - 79.75vh) cover calc(100% - 57.25vh); animation-timing-function: linear; animation-fill-mode: both; }
+@keyframes footer-aperture-swell { 0% { scale: calc(0.19em / var(--ap)); } 100% { scale: 1; } }
+@keyframes footer-span-footer-word-translate { 0% { translate: 0px 30%; } 100% { translate: 0px 0px; } }
+@keyframes footer-span-footer-tint-opacity { 0% { opacity: 1; } 100% { opacity: 0; } }
+}
+}
+</style>
 </head>
-<body>
-<canvas id="gl" aria-hidden="true"></canvas><div class="grain" aria-hidden="true"></div>
-<header class="nav" id="nav">
-  <a href="#top" class="brand brand-logo" aria-label="Content Preflight home"><img src="brand/preflight-logo.webp" width="960" height="188" alt="preflight."></a>
-  <nav class="nav-links" aria-label="Primary"><a href="#problem">The problem</a><a href="#platform">How it works</a><a href="#demo">Live demo</a></nav>
-  <div class="nav-cta"><a href="#demo" data-workspace="sample" class="btn btn-primary btn-sm magnetic">Try preflight</a></div>
+<body class="m-text">
+<a class="skip" href="#main">Skip to content</a>
+<!-- navigation: fixed top bar: logo, section links, Log in, Start for free; phone menu overlay -->
+<header id="navigation" class="nav" data-8b-section="navigation">
+  <a class="nav__brand" href="#hero" aria-label="preflight., back to the top"><img src="landing/img/preflight-logo-light.webp" width="480" height="94" alt="preflight."></a>
+  <nav class="nav__links" aria-label="Main">
+    <ul data-8b-items>
+      <li><a class="m-link-2" href="#method">How it works</a></li>
+      <li><a class="m-link-2" href="#studio">Meet Pip</a></li>
+      <li><a class="m-link-2" href="/login">Log in</a></li>
+    </ul>
+  </nav>
+  <a class="m-btn nav__cta" href="/signup"><span class="m-btn__label">Start</span></a>
+  <button class="m-btn-2 nav__menu" type="button" popovertarget="menu"><span class="m-btn__label">Menu</span></button>
+  <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" popover>
+    <div class="menu__top"><button class="m-icon menu__close" type="button" aria-label="Close the menu" popovertarget="menu" popovertargetaction="hide" autofocus><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg></button></div>
+    <ul class="menu__list" data-8b-items>
+      <li><a href="#method">How it works<span class="m-dot" aria-hidden="true"></span></a></li>
+      <li><a href="#studio">Meet Pip<span class="m-dot" aria-hidden="true"></span></a></li>
+      <li><a href="/login">Log in<span class="m-dot" aria-hidden="true"></span></a></li>
+      <li><a href="/signup">Start for free<span class="m-dot" aria-hidden="true"></span></a></li>
+    </ul>
+    <p class="m-text menu__foot">Create freely. Publish confidently.</p>
+  </div>
 </header>
-<main id="top">
-<section class="hero" data-gl>
-  <div class="wrap hero-inner">
-    <div class="hero-copy">
-      <span class="product-label" data-hero-fade><span class="tiny-led"></span> Create freely. Publish confidently.</span>
-      <h1 class="display">One fact.<br><span>Three answers.</span></h1>
-      <p class="lead" data-hero-fade>Your content changed. Did everything else? Find outdated and contradictory content before AI repeats it. Inspect, correct, and verify the answer.</p>
-      <div class="hero-ctas" data-hero-fade><a href="#demo" data-workspace="sample" class="btn btn-primary btn-lg magnetic">Try the live demo</a><a href="#studio" data-workspace="upload" class="btn btn-ghost btn-lg">Upload documents</a></div>
-      <p class="demo-caption" data-hero-fade>Interactive prototype · fictional event data</p>
+<main id="main">
+<!-- hero: first screen: "Ready?" whose full stop is a giant round stage with Pip in it (animation: scene:hero) -->
+<section id="hero" data-8b-section="hero" aria-labelledby="hero-title">
+  <div class="hero__intro">
+    <p class="m-text-5 hero__lead">Create freely. Publish confidently.</p>
+    <div class="hero__actions">
+      <a class="m-btn" href="/signup"><span class="m-btn__label">Start for free</span></a>
+      <a class="m-btn-2" href="/login"><span class="m-btn__label">Log in</span></a>
     </div>
-    <div class="hero-universe" aria-label="Three fictional event assets with conflicting times">
-      <div class="orbit-track"></div>
-      <button class="hero-doc hd-a spot" data-open-source="0" aria-label="Inspect website announcing 10 AM">
-        <div class="doc-top"><span class="doc-icon web-icon">WWW</span><span class="doc-kind">Website</span><span class="pill-ok">Current</span></div>
-        <span class="doc-event">Partner Summit</span><strong>10:00 <small>AM</small></strong><div class="doc-lines"><i></i><i></i></div><span class="doc-footer">Approved · 20 Dec</span>
-      </button>
-      <button class="hero-doc hd-b spot" data-open-source="1" aria-label="Inspect brochure announcing 11 AM">
-        <div class="doc-top"><span class="doc-icon">PDF</span><span class="doc-kind">Brochure</span><span class="pill-warn">Conflict</span></div>
-        <span class="doc-event">Partner Summit</span><strong>11:00 <small>AM</small></strong><div class="doc-lines"><i></i><i></i></div><span class="doc-footer">Page 4 · event logistics</span>
-      </button>
-      <button class="hero-doc hd-c spot" data-open-source="2" aria-label="Inspect partner guide announcing 12 PM">
-        <div class="doc-top"><span class="doc-icon">DOC</span><span class="doc-kind">Partner guide</span><span class="pill-warn">Conflict</span></div>
-        <span class="doc-event">Partner Summit</span><strong>12:00 <small>PM</small></strong><div class="doc-lines"><i></i><i></i></div><span class="doc-footer">Section 2 · schedule</span>
-      </button>
-      <div class="universe-label"><span></span> HOVER TO INSPECT · CLICK TO REVIEW</div>
-    </div>
-    <div class="telemetry" data-hero-fade>
-      <div><span>Demo sources</span><b>3 content assets</b></div>
-      <div><span>Approved fact</span><b>10:00 AM</b></div>
-      <div><span>Conflicting sources</span><b class="warn-text">2 / 3</b></div>
-      <div><span>Answer readiness</span><b>Needs review</b></div>
-    </div>
+    <p class="m-text-6 hero__note">preflight. checks documents, slides, images and brand guidelines against what is approved, shows its evidence, and waits for a person to decide.</p>
   </div>
-  <div class="scroll-cue" aria-hidden="true"><i></i>Scroll to explore</div>
+  <h1 class="m-text-2 hero__title" id="hero-title" style="--len:6"><span class="hero__word"><span class="hero__mask"><span class="hero__glyphs">Ready?</span></span></span><span class="hero__period" aria-hidden="true"><span class="hero__stage"><span class="hero__orbit"><span class="hero__moon"></span></span><span class="hero__aperture" data-8b-box="hero-ap"><span class="pip-slot hero__pip" data-pip="welcome"></span><span class="hero__tint"></span></span></span></span></h1>
 </section>
-<section class="logos" data-gl aria-label="Content sources">
-  <p>One fact can live across dozens of content formats.</p>
-  <div class="marquee"><div class="marquee-track"><span class="logo">● Website pages</span><span class="logo">▤ Sales brochures</span><span class="logo">◫ Partner guides</span><span class="logo">◉ Help centres</span><span class="logo">▧ SOPs</span><span class="logo">▱ Policy documents</span><span class="logo" aria-hidden="true">● Website pages</span><span class="logo" aria-hidden="true">▤ Sales brochures</span><span class="logo" aria-hidden="true">◫ Partner guides</span><span class="logo" aria-hidden="true">◉ Help centres</span><span class="logo" aria-hidden="true">▧ SOPs</span><span class="logo" aria-hidden="true">▱ Policy documents</span></div></div>
-</section>
-<section class="statement" id="problem" data-gl>
-  <div class="wrap">
-    <span class="section-kicker">The problem</span>
-    <p class="fill-text">One updated website. One forgotten brochure. One confident AI answer that gets it wrong.</p>
-    <div class="statement-foot"><span class="signal-icon">!</span><span>Content teams need to know what changed, where it lives, and what an AI assistant might repeat.</span></div>
+
+<!-- statement: two-line statement, a lead paragraph and an index of links into the page (animation: scene:statement) -->
+<section id="statement" data-8b-section="statement" aria-labelledby="statement-title">
+  <h2 class="m-text-3 statement__title" id="statement-title"><span class="statement__line">Information changes.</span><span class="statement__line">Content should keep&nbsp;up<span class="m-dot statement__dot" aria-hidden="true" data-8b-box="statement-dot@html"></span></span></h2>
+  <div class="statement__body">
+    <p class="m-text-5 statement__lead" data-8b-motion="ink" data-8b-split="words">Prices, dates, product names and brand rules change. The pages, slides, posters and documents that carry them do not all change at the same moment. preflight. checks your content against the information you have approved, shows the evidence for every finding, and leaves the decision to a person.</p>
+    <nav class="statement__index" aria-label="On this page" data-8b-motion="arrive" data-8b-enter="85%">
+      <ul data-8b-items>
+        <li><a class="m-link" href="#work"><span class="m-link__label">One change, everywhere</span><svg class="m-link__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5"/></svg></a></li>
+        <li><a class="m-link" href="#capabilities"><span class="m-link__label">What it verifies</span><svg class="m-link__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5"/></svg></a></li>
+        <li><a class="m-link" href="#method"><span class="m-link__label">How it works</span><svg class="m-link__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5"/></svg></a></li>
+        <li><a class="m-link" href="#studio"><span class="m-link__label">Meet Pip</span><svg class="m-link__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5"/></svg></a></li>
+        <li><a class="m-link" href="#journal"><span class="m-link__label">Evidence and corrections</span><svg class="m-link__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5"/></svg></a></li>
+        <li><a class="m-link" href="/signup"><span class="m-link__label">Start for free</span><svg class="m-link__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5"/></svg></a></li>
+      </ul>
+    </nav>
   </div>
 </section>
-<section class="morph" id="platform" data-gl>
-  <div class="wrap morph-inner"><div class="stages">
-    <article class="stage on" data-stage="0"><span class="num">Discover</span><h3>See every version.</h3><p>Compare the approved fact against the content scattered across your business. Know exactly which sources still tell a different story.</p><div class="chips"><span class="chip"><i></i>Web pages</span><span class="chip"><i></i>Brochures</span><span class="chip"><i></i>Guides</span></div></article>
-    <article class="stage" data-stage="1"><span class="num">Inspect</span><h3>Don't guess.<br>See the evidence.</h3><p>Open a conflict to see the exact source excerpt, the approved value and a proposed correction. A human decides what changes.</p><div class="story-proof"><span>Brochure, page 4</span><del>11:00 AM</del><strong>10:00 AM</strong></div></article>
-    <article class="stage" data-stage="2"><span class="num">Verify</span><h3>One fact.<br>Every source.</h3><p>After approval, re-scan the corrected content and run the same question against it. Confirm that the answer is consistent.</p><div class="stat"><b class="green-text">3 / 3</b><span>sample sources agree<br>after correction</span></div></article>
-  </div></div>
-  <div class="hud" aria-hidden="true">
-    <span class="tag" data-hud="0" style="left:1%;top:12%"><i></i><b>Approved source</b> 10 AM</span>
-    <span class="tag warm" data-hud="0" style="right:0;top:70%"><i></i><b>2 conflicts</b> found</span>
-    <span class="tag warm" data-hud="1" style="left:0;top:24%"><i></i><b>Brochure · p4</b> 11 AM</span>
-    <span class="tag" data-hud="1" style="right:0;bottom:14%"><i></i><b>Evidence</b> linked</span>
-    <span class="tag" data-hud="2" style="left:0;top:12%"><i></i><b>Approved</b> 10 AM</span>
-    <span class="tag" data-hud="2" style="right:0;bottom:18%"><i></i><b>Verified</b> 3 / 3</span>
-  </div>
-  <div class="rail"><span id="railNum">01</span><span class="rail-bar"><i id="railBar"></i></span><span>03</span></div>
-</section>
-<section class="features solid edge" id="features">
-  <div class="wrap">
-    <header class="sec-head split"><h2 class="h2" data-split>Make every correction count.</h2><p class="lead" data-reveal-one>Three steps, one continuous review workflow. No blind auto-publishing. No mystery confidence score.</p></header>
-    <div class="bento" data-reveal>
-      <article class="cell spot s3 feature-card">
-        <div class="feature-view scanner-view"><div class="mini-paper"><div class="mini-paper-head">PARTNER SUMMIT</div><div class="mini-rule long"></div><div class="mini-rule"></div><div class="mini-time">11:00 AM</div><div class="mini-rule long"></div><div class="mini-rule short"></div></div><span class="scan-line"></span><span class="scan-tag">Mismatch detected</span></div>
-        <div class="txt"><h3>Find contradictory facts</h3><p>Scan source text against the approved value and flag the passages that disagree.</p></div>
-      </article>
-      <article class="cell spot s3 feature-card">
-        <div class="feature-view diff-view"><div class="diff-row"><span>Current content</span><b class="red-text">11:00 AM</b></div><div class="diff-row"><span>Proposed replacement</span><b class="green-text">10:00 AM</b></div><div class="review-line"><span class="review-check">✓</span> Human approval required</div></div>
-        <div class="txt"><h3>Review, then resolve</h3><p>See the exact evidence and approve changes one by one in the demo workspace.</p></div>
-      </article>
-    </div>
-  </div>
-</section>
-<section class="solid demo-section" id="demo">
-  <div class="wrap">
-    <header class="sec-head center"><span class="section-kicker">Interactive demo</span><h2 class="h2" data-split>Try it with your own eyes.</h2><p class="lead">Two demonstrations run the real engine in your browser. Nothing is uploaded and no AI model is called.</p></header>
-    <div class="entry-grid" id="entries">
-      <a class="entry-card spot" href="#studio" data-workspace="posters"><span class="entry-kicker">Demo 1 · two minutes</span><strong>Event Poster Challenge</strong><span class="entry-copy">Four printed posters and one approved event brief. Find which posters give the wrong time, and see why a different event at the same hour is left alone.</span><span class="entry-go">Open the posters <i aria-hidden="true">→</i></span></a>
-      <a class="entry-card spot" href="#studio" data-workspace="sample"><span class="entry-kicker">Demo 2 · three minutes</span><strong>Enterprise Content Audit</strong><span class="entry-copy">A fact sheet, a 12-page sales brochure, a website and partner documents. Change the approved price live and watch which statements fall out of date.</span><span class="entry-go">Open the audit <i aria-hidden="true">→</i></span></a>
-    </div>
-    <p class="entry-note">Or try the small rule-based example below: change the approved event time, inspect the conflicts and fix them.</p>
-    <div class="demo-shell" id="mock">
-      <div class="app-header"><div class="app-title"><span class="mark small-mark"><span></span></span><div><b>Content Preflight</b><small>Partner Summit · sample workspace</small></div></div><span class="sandbox-badge">Sample data</span><button class="reset-btn" id="reset" type="button">Reset demo</button></div>
-      <div class="app-main">
-        <div class="approved-bar"><div><span class="muted-caption">Approved source of truth</span><h3>Event start time</h3></div><label for="approved">Approved time<select id="approved"><option>10:00 AM</option><option>11:00 AM</option><option>12:00 PM</option><option>02:00 PM</option></select></label><button class="btn btn-primary" id="scan" type="button">Run scan</button></div>
-        <p class="demo-instructions" id="scan-status" role="status" aria-live="polite">Latest scan: 2 conflicts detected in 3 sample sources.</p>
-        <div class="summary-strip"><div><span>Sources reviewed</span><b id="source-count">3</b></div><div><span>Conflicts</span><b class="warn-text" id="conflict-count">2</b></div><div><span>Consistent</span><b class="green-text" id="healthy-count">1</b></div><div><span>Needs evidence</span><b id="unknown-count">0</b></div></div>
-        <div class="workspace-grid">
-          <div class="impact-panel"><div class="panel-head"><div><h3>Content impact map</h3><p>Tap a source to inspect its evidence.</p></div></div>
-            <div class="impact-map" id="impact-map">
-              <div class="map-hub"><span>Approved source</span><b id="hub-time">10:00 AM</b></div>
-              <div class="branch-lines"><i></i><i></i><i></i></div>
-              <div class="map-nodes" id="map-nodes"></div>
-            </div>
-            <div class="map-legend"><span><i class="ok-led"></i>Consistent</span><span><i class="conflict-led"></i>Conflict</span><span><i class="unknown-led"></i>Needs evidence</span></div>
-          </div>
-          <div class="evidence-panel" id="evidence" aria-live="polite">
-            <div class="panel-head"><div><h3>Review evidence</h3><p id="evidence-meta">Brochure · page 4</p></div><span id="evidence-status" class="pill-warn">Conflict</span></div>
-            <div class="excerpt"><span>Source excerpt</span><div id="evidence-text"></div></div>
-            <div class="compare-values"><div><span>Found</span><b id="actual-value">11:00 AM</b></div><div><span>Approved</span><b class="green-text" id="expected-value">10:00 AM</b></div></div>
-            <div id="proposal" class="proposal"></div>
-            <div class="evidence-actions"><button class="btn btn-primary" id="approve" type="button">Approve correction</button><button class="btn btn-ghost" id="edit" type="button">Edit source text</button></div>
-            <div class="edit-area" id="edit-area" hidden><label for="source-edit">Source text</label><textarea id="source-edit" rows="4"></textarea><div><button class="btn btn-primary btn-sm" id="save-edit" type="button">Save &amp; scan</button><button class="btn btn-ghost btn-sm" id="cancel-edit" type="button">Cancel</button></div></div>
-          </div>
-        </div>
-        <section class="answer-panel" aria-labelledby="answer-title"><div class="panel-head"><div><h3 id="answer-title">Answer verification</h3><p>Test the same question against the sample sources.</p></div><button class="btn btn-ghost btn-sm" id="answer-test" type="button">Test answer</button></div><div class="question">What time does the Partner Summit start?</div><div class="answers"><div class="answer-card"><small>Before correction</small><p id="before-answer">Sources disagree: 10:00 AM, 11:00 AM and 12:00 PM.</p><span class="answer-result warn-text">Conflicting evidence</span></div><div class="answer-card" id="after-card"><small>After review · latest test</small><p id="after-answer">Run the answer test after reviewing conflicts.</p><span id="after-status" class="answer-result">Not tested</span></div></div><p class="prototype-note">Rule-based sample verification, not a live AI model. Corrections modify this demo's source text only; no external website is changed.</p></section>
+
+<!-- work: one change, everywhere: five mock documents on a horizontal track (illustrative) (animation: scene:work) -->
+<section id="work" data-8b-section="work" aria-labelledby="work-title" data-8b-box="work">
+  <div class="work__plate" aria-hidden="true"></div>
+  <div class="work__stage">
+    <div class="work__head">
+      <h2 class="m-text-3" id="work-title">One change. Everywhere<span class="m-dot" aria-hidden="true"></span></h2>
+      <div class="work__side">
+        <span class="pip-face work__pip" aria-hidden="true"><span class="pip-slot" id="work-pip" data-pip="curious"></span></span>
+        <div><p class="m-text-5 work__lead">A price changes once, in the approved source. preflight. finds every place that still says the old one.</p><p class="m-badge work__badge ill-note">Illustrated: example price, not real data</p></div>
       </div>
     </div>
-  </div>
-</section>
-<section class="steps solid alt">
-  <div class="wrap">
-    <header class="sec-head"><h2 class="h2" data-split>From scattered content to approved answers.</h2></header>
-    <div class="stack">
-      <article class="stack-card"><div><div class="idx">Detect</div><h3>Start with what actually changed.</h3><p>A fact in a document can become outdated in any format. Make the affected assets visible together, not one at a time.</p></div><div class="visual deck-visual"><div class="deck-paper dp1"><span>WEBSITE</span><strong>10:00 AM</strong><small>✓ Current</small></div><div class="deck-paper dp2"><span>BROCHURE</span><strong>11:00 AM</strong><small>! Outdated</small></div><div class="deck-paper dp3"><span>PARTNER GUIDE</span><strong>12:00 PM</strong><small>! Outdated</small></div></div></article>
-      <article class="stack-card"><div><div class="idx">Resolve</div><h3>Make the evidence impossible to miss.</h3><p>Bring the conflicting excerpt and the approved replacement into the same view. Let the content owner accept or edit the correction.</p></div><div class="visual fix-visual"><div class="big-diff"><span>Partner brochure · page 4</span><del>11:00 AM</del><strong>10:00 AM</strong><div class="approval-preview">✓ Correction approved</div></div></div></article>
-      <article class="stack-card"><div><div class="idx">Verify</div><h3>Close the loop before AI answers.</h3><p>Re-run the original checks using the corrected content. If sources still disagree or lack evidence, keep the answer unverified.</p></div><div class="visual verify-visual"><div class="verify-card"><span class="verify-ring">✓</span><strong>3 of 3 sources agree</strong><p>Partner Summit starts at 10:00 AM.</p><div class="verify-sources">Website · Brochure · Partner guide</div></div></div></article>
+    <div class="work__window">
+      <ul class="work__track" data-8b-items data-8b-fixed="5" data-8b-box="work-track@section">
+        <li class="case" data-8b-box="work-case">
+          <div class="case__media"><div class="doc doc--source" aria-hidden="true"><p class="doc__eyebrow">Approved source · Pricing</p><div class="doc__row"><span>Pro plan, per month</span><span class="price"><s>$4</s> <b>$5</b></span></div><div class="doc__rows"><span class="doc__line"></span><span class="doc__line doc__line--s"></span></div><span class="doc__flag">Changed once</span></div></div>
+          <span class="m-badge case__tag">Approved source</span>
+          <div class="case__text"><h3 class="m-text-4 case__name">The source of truth</h3><p class="m-text-5 case__line">The price changes here, once: $4 becomes $5.</p></div>
+        </li>
+        <li class="case" data-8b-box="work-case">
+          <div class="case__media"><div class="doc doc--site" aria-hidden="true"><div class="doc__bar"><i></i><i></i><i></i><span>example.com/pricing</span></div><p class="doc__title">Simple pricing</p><div class="doc__row"><span>Pro plan, per month</span><span class="price"><s>$4</s> <b>$5</b></span></div><span class="doc__flag">Out of date</span></div></div>
+          <span class="m-badge case__tag">Website</span>
+          <div class="case__text"><h3 class="m-text-4 case__name">The pricing page</h3><p class="m-text-5 case__line">Still says $4. Flagged, with the quote beside the approved text.</p></div>
+        </li>
+        <li class="case" data-8b-box="work-case">
+          <div class="case__media"><div class="doc doc--slide" aria-hidden="true"><p class="doc__eyebrow">Slide · Pricing</p><span class="price"><s>$4</s> <b>$5</b></span><div class="doc__rows"><span class="doc__line"></span><span class="doc__line doc__line--s"></span></div><span class="doc__flag">Out of date</span></div></div>
+          <span class="m-badge case__tag">Deck slide</span>
+          <div class="case__text"><h3 class="m-text-4 case__name">The sales deck</h3><p class="m-text-5 case__line">The .pptx still says $4. The finding names the slide.</p></div>
+        </li>
+        <li class="case" data-8b-box="work-case">
+          <div class="case__media"><div class="doc doc--poster" aria-hidden="true"><p class="doc__eyebrow">Now just</p><span class="price"><s>$4</s> <b>$5</b></span><span class="doc__flag">Out of date</span></div></div>
+          <span class="m-badge case__tag">Poster image</span>
+          <div class="case__text"><h3 class="m-text-4 case__name">The poster</h3><p class="m-text-5 case__line">The price lives inside a picture. Gemini reads and compares the image.</p></div>
+        </li>
+        <li class="case" data-8b-box="work-case">
+          <div class="case__media"><div class="doc doc--brochure" aria-hidden="true"><div><span class="doc__line"></span><span class="doc__line doc__line--s"></span><span class="doc__line"></span></div><div><span class="doc__eyebrow">Pro</span><span class="price"><s>$4</s> <b>$5</b></span><span class="doc__flag">Out of date</span></div><div><span class="doc__line"></span><span class="doc__line"></span><span class="doc__line doc__line--s"></span></div></div></div>
+          <span class="m-badge case__tag">Brochure</span>
+          <div class="case__text"><h3 class="m-text-4 case__name">The brochure</h3><p class="m-text-5 case__line">The printed copy says $4 too. Every one is found, none is missed.</p></div>
+        </li>
+      </ul>
     </div>
   </div>
 </section>
-<section class="cta" data-gl>
-  <div class="wrap cta-inner"><h2 data-split>Fix it before<br>AI repeats it.</h2><p class="lead">The right answer starts with the right content.</p><div class="cta-ctas"><a class="btn btn-primary btn-lg magnetic" data-workspace="sample" href="#demo">Launch demo</a></div></div>
+
+<!-- again: what it catches: six finding cards on a wheel that turns with scroll (illustrative) (animation: scene:again) -->
+<section id="again" data-8b-section="again" aria-labelledby="again-title">
+  <div class="again__stage">
+    <div class="again__head" data-8b-box="again-head@section">
+      <h2 class="m-text-3" id="again-title">Every kind of mismatch<span class="m-dot" aria-hidden="true"></span></h2>
+      <p class="m-text-5 again__lead">Facts, meaning, logos, colours and wording. Each finding shows what was found and what was approved, side by side.</p>
+    </div>
+    <div class="again__swing">
+      <ul class="again__wheel" data-8b-items data-8b-box="again-wheel@section">
+        <li class="partner"><div class="partner__card"><span class="m-badge finding__kind">Fact</span><h3 class="m-text-4 partner__name">Outdated price</h3><div class="finding__quote finding__quote--found"><span class="finding__label">Found in your content</span><p>Pro plan: <mark>$4</mark> per month.</p></div><div class="finding__quote"><span class="finding__label">Approved source</span><p>Pro plan: <mark>$5</mark> per month.</p></div><p class="m-text finding__why">A fixed rule compares the two figures. No model is involved.</p></div></li>
+        <li class="partner"><div class="partner__card"><span class="m-badge finding__kind">Meaning</span><h3 class="m-text-4 partner__name">A changed promise</h3><div class="finding__quote finding__quote--found"><span class="finding__label">Found in your content</span><p><mark>Tickets are refundable at any time.</mark></p></div><div class="finding__quote"><span class="finding__label">Approved source</span><p><mark>Tickets are refundable only up to 24 hours before the visit.</mark></p></div><p class="m-text finding__why">OpenAI reviews the meaning. A person settles it.</p></div></li>
+        <li class="partner"><div class="partner__card"><span class="m-badge finding__kind">Image</span><h3 class="m-text-4 partner__name">A different poster</h3><div class="finding__quote finding__quote--found"><span class="finding__label">To check</span><p>Orange gradient background, a round logo.</p></div><div class="finding__quote"><span class="finding__label">Approved</span><p>Purple gradient background, a hexagon logo.</p></div><p class="m-text finding__why">Gemini reads and compares the two images and marks the regions.</p></div></li>
+        <li class="partner"><div class="partner__card"><span class="m-badge finding__kind">Brand: logo</span><h3 class="m-text-4 partner__name">A different logo</h3><div class="finding__quote finding__quote--found"><span class="finding__label">Found in the image</span><p>A logo that is not the approved file.</p></div><div class="finding__quote"><span class="finding__label">Brand guidelines</span><p>Use the approved logo files only.</p></div><p class="m-text finding__why">Compared with your uploaded logo. A person confirms.</p></div></li>
+        <li class="partner"><div class="partner__card"><span class="m-badge finding__kind">Brand: colour</span><h3 class="m-text-4 partner__name">A colour off the palette</h3><div class="finding__quote finding__quote--found"><span class="finding__label">Measured from the pixels</span><p>A flat area of <mark>#E88846</mark>.</p></div><div class="finding__quote"><span class="finding__label">Approved palette</span><p>Primary <mark>#0B3C5D</mark> or another approved colour.</p></div><p class="m-text finding__why">Colour is measured, not guessed by a model.</p></div></li>
+        <li class="partner"><div class="partner__card"><span class="m-badge finding__kind">Brand: wording</span><h3 class="m-text-4 partner__name">A name written differently</h3><div class="finding__quote finding__quote--found"><span class="finding__label">Found in your content</span><p><mark>Tide Well</mark> Refill Week launch notes.</p></div><div class="finding__quote"><span class="finding__label">Approved</span><p>Write the name exactly as “<mark>Tidewell</mark>”.</p></div><p class="m-text finding__why">Exact rules first, then OpenAI for tone and meaning.</p></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- capabilities: what it verifies: four cards that stack as you scroll, each with a real product screenshot (animation: scene:capabilities) -->
+<section id="capabilities" data-8b-section="capabilities" aria-labelledby="capabilities-title">
+  <div class="capabilities__head">
+    <h2 class="m-text-3" id="capabilities-title" data-8b-motion="rise">Verified across everything you publish<span class="m-dot" aria-hidden="true"></span></h2>
+    <p class="m-text-5 capabilities__lead">Gemini reads and compares images. OpenAI reviews meaning. A fixed rule engine verifies facts against your approved sources. A person approves.</p>
+  </div>
+  <ol class="capabilities__deck" data-8b-items data-8b-fixed="4">
+    <li class="service m-surface">
+      <div class="service__text">
+        <h3 class="m-text-4">Documents &amp; PDFs</h3>
+        <p class="m-text-5 service__line">Every statement is compared with the approved text. The quote from your document sits beside the approved one, word for word.</p>
+        <ul class="service__tags" data-8b-items><li class="m-badge">PDF</li><li class="m-badge">HTML</li><li class="m-badge">Plain text</li><li class="m-badge">Evidence quotes</li></ul>
+      </div>
+      <div class="service__media" data-8b-motion="iris" data-8b-enter="86%"><img src="landing/img/ui-findings.webp" width="950" height="633" alt="A preflight. finding: the quote from a flyer beside the approved source passage, with the differing words highlighted" loading="lazy"></div>
+      <span class="pip-face service__pip" aria-hidden="true"><span class="pip-slot" data-pip="inspecting"></span></span>
+      <span class="service__shade" aria-hidden="true"></span>
+    </li>
+    <li class="service m-surface">
+      <div class="service__text">
+        <h3 class="m-text-4">Slides (.pptx)</h3>
+        <p class="m-text-5 service__line">Slide text is read and checked too, and each finding says which slide it came from, so you know exactly where to fix it.</p>
+        <ul class="service__tags" data-8b-items><li class="m-badge">.pptx</li><li class="m-badge">Slide by slide</li><li class="m-badge">Meaning review</li></ul>
+      </div>
+      <div class="service__media" data-8b-motion="iris" data-8b-enter="86%"><img src="landing/img/ui-slide.webp" width="950" height="470" alt="A preflight. finding on slide 2 of a deck, with the slide text and the approved passage side by side" loading="lazy"></div>
+      <span class="pip-face service__pip" aria-hidden="true"><span class="pip-slot" data-pip="scanning"></span></span>
+      <span class="service__shade" aria-hidden="true"></span>
+    </li>
+    <li class="service m-surface">
+      <div class="service__text">
+        <h3 class="m-text-4">Images (Gemini)</h3>
+        <p class="m-text-5 service__line">Gemini reads and compares images, such as a poster against its approved version, and marks the regions it means.</p>
+        <ul class="service__tags" data-8b-items><li class="m-badge">Posters</li><li class="m-badge">Marked regions</li><li class="m-badge">Approved vs. to check</li></ul>
+      </div>
+      <div class="service__media" data-8b-motion="iris" data-8b-enter="86%"><img src="landing/img/ui-images.webp" width="950" height="700" alt="Two posters side by side, the approved purple one and the orange one to check, with numbered regions marked" loading="lazy"></div>
+      <span class="pip-face service__pip" aria-hidden="true"><span class="pip-slot" data-pip="thinking"></span></span>
+      <span class="service__shade" aria-hidden="true"></span>
+    </li>
+    <li class="service m-surface">
+      <div class="service__text">
+        <h3 class="m-text-4">Brand guidelines</h3>
+        <p class="m-text-5 service__line">Logo, colour and terminology. Colour is measured from the pixels, wording is checked by exact rules first, and fonts are never guessed from images.</p>
+        <ul class="service__tags" data-8b-items><li class="m-badge">Logo</li><li class="m-badge">Colour, measured</li><li class="m-badge">Terminology</li></ul>
+      </div>
+      <div class="service__media" data-8b-motion="iris" data-8b-enter="86%"><img src="landing/img/ui-brand.webp" width="950" height="485" alt="The brand consistency findings: a name written differently, shown in context beside the approved rule" loading="lazy"></div>
+      <span class="pip-face service__pip" aria-hidden="true"><span class="pip-slot" data-pip="evidence"></span></span>
+      <span class="service__shade" aria-hidden="true"></span>
+    </li>
+  </ol>
+</section>
+
+<!-- method: how it works: five steps beside a ring the scroll draws round, Pip rides the runner (animation: scene:method) -->
+<section id="method" data-8b-section="method" aria-labelledby="method-title">
+  <div class="method__head">
+    <h2 class="m-text-3" id="method-title" data-8b-motion="rise">How preflight. works<span class="m-dot" aria-hidden="true"></span></h2>
+    <p class="m-text-5 method__lead" data-8b-motion="ink" data-8b-split="words">Five steps, in the same order every time. Nothing is published, changed or approved until a person says so.</p>
+  </div>
+  <div class="method__body">
+    <div class="method__ring" aria-hidden="true">
+      <svg class="method__svg" viewBox="0 0 400 400"><circle class="method__track" cx="200" cy="200" r="170"/><circle class="method__arc" cx="200" cy="200" r="170" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="0"/></svg>
+      <span class="method__station" style="--x:0;--y:-1"></span>
+      <span class="method__station" style="--x:0.951;--y:-0.309"></span>
+      <span class="method__station" style="--x:0.588;--y:0.809"></span>
+      <span class="method__station" style="--x:-0.588;--y:0.809"></span>
+      <span class="method__station" style="--x:-0.951;--y:-0.309"></span>
+      <span class="method__arm"><span class="method__runner"><span class="runner__pip"><span class="pip-slot" id="method-pip" data-pip="ack"></span></span></span></span>
+    </div>
+    <ol class="method__steps" data-8b-items data-8b-fixed="5">
+      <li class="step" data-pip-target="method-pip" data-pip-state="ack"><h3 class="m-text-4">Add approved sources</h3><p class="m-text-5 step__text">Upload or paste the information that is correct: price lists, policies, fact sheets, approved images.</p></li>
+      <li class="step" data-pip-target="method-pip" data-pip-state="scanning"><h3 class="m-text-4">Add content</h3><p class="m-text-5 step__text">Drafts, decks, pages, posters and images to check. Choose saved brand guidelines if you want them checked too.</p></li>
+      <li class="step" data-pip-target="method-pip" data-pip-state="thinking"><h3 class="m-text-4">preflight. checks</h3><p class="m-text-5 step__text">A rule engine verifies facts, OpenAI reviews meaning, Gemini reads and compares images, and brand rules are applied.</p></li>
+      <li class="step" data-pip-target="method-pip" data-pip-state="evidence"><h3 class="m-text-4">Review evidence</h3><p class="m-text-5 step__text">Each finding shows the quote, the approved text and why it was raised. You accept it, correct it or ask Pip.</p></li>
+      <li class="step" data-pip-target="method-pip" data-pip-state="celebrate"><h3 class="m-text-4">Correct &amp; re-verify</h3><p class="m-text-5 step__text">Apply a suggested correction and the checks run again. A finding is marked re-verified only when it is no longer reported.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- studio: Meet Pip: a collage of Pip's poses that deals out from a pile, with what Pip does (animation: scene:studio) -->
+<section id="studio" data-8b-section="studio" aria-labelledby="studio-title">
+  <div class="studio__head">
+    <h2 class="m-text-3" id="studio-title">Meet Pip<span class="m-dot" aria-hidden="true"></span></h2>
+    <p class="m-text-5 studio__lead" data-8b-motion="ink" data-8b-split="words">Pip is the small robot who reads alongside you. It looks at what you add, points to the evidence, reacts when something is off and celebrates when a check comes back clean. Pip never approves anything on its own.</p>
+  </div>
+  <div class="studio__collage" data-8b-box="studio-collage@section">
+    <figure class="shot shot--wide shot--pip shot--blush" style="--studio-tilt: -8deg" data-8b-box="studio-shot"><span class="shot__pip" aria-hidden="true"><span data-pip="welcome" data-pip-button></span></span><figcaption class="m-badge">Welcome</figcaption></figure>
+    <figure class="shot shot--tall shot--pip shot--ink" style="--studio-tilt: 6deg" data-8b-box="studio-shot"><span class="shot__pip" aria-hidden="true"><span data-pip="inspecting"></span></span><figcaption class="m-badge">Inspecting</figcaption></figure>
+    <figure class="shot shot--tall shot--pip shot--sand" style="--studio-tilt: -4deg" data-8b-box="studio-shot"><span class="shot__pip" aria-hidden="true"><span data-pip="idle" data-pip-view="surprised concerned"></span></span><figcaption class="m-badge">Concerned</figcaption></figure>
+    <figure class="shot shot--wide" style="--studio-tilt: 9deg" data-8b-box="studio-shot"><img src="landing/img/ui-intake.webp" width="1010" height="520" alt="The preflight. workspace: What are we checking today? with an approved reference zone and a content to verify zone, and Pip beside the heading" loading="lazy"><figcaption class="m-badge" style="background:var(--color-2)">Pip in the product</figcaption></figure>
+    <figure class="shot shot--wide shot--pip shot--blush" style="--studio-tilt: -6deg" data-8b-box="studio-shot"><span class="shot__pip" aria-hidden="true"><span data-pip="idle" data-pip-view="celebrate"></span></span><figcaption class="m-badge">Celebrating</figcaption></figure>
+    <div class="studio__roles">
+      <h3 class="m-text-7" data-8b-motion="rise">Pip never approves anything on its own<span class="m-dot" aria-hidden="true"></span></h3>
+      <ul data-8b-items>
+        <li class="role"><span class="m-text-7">Looks</span><span class="m-text-6 role__place">at every piece of content</span></li>
+        <li class="role"><span class="m-text-7">Shows</span><span class="m-text-6 role__place">the evidence beside the finding</span></li>
+        <li class="role"><span class="m-text-7">Suggests</span><span class="m-text-6 role__place">a correction you can edit</span></li>
+        <li class="role"><span class="m-text-7">Waits</span><span class="m-text-6 role__place">for a person to decide</span></li>
+      </ul>
+      <p class="m-badge ill-note">Illustrated poses. Pip is a mascot, not a person.</p>
+    </div>
+  </div>
+</section>
+
+<!-- journal: evidence-backed correction and re-verification: four steps beside a sticky frame of real product screens (animation: scene:journal) -->
+<section id="journal" data-8b-section="journal" aria-labelledby="journal-title">
+  <div class="journal__head">
+    <h2 class="m-text-3" id="journal-title" data-8b-motion="rise">Evidence first. Then the fix<span class="m-dot" aria-hidden="true"></span></h2>
+  </div>
+  <div class="journal__body">
+    <div class="journal__frame" data-8b-items data-8b-fixed="4">
+      <img class="journal__shot" src="landing/img/ui-findings.webp" width="950" height="633" alt="A finding in preflight.: the quote from the content, the approved source quote and the reason they differ" loading="lazy">
+      <img class="journal__shot" src="landing/img/ui-correction.webp" width="950" height="633" alt="A suggested correction in preflight.: the old wording struck through, the corrected wording in green, and an Apply and re-verify button" loading="lazy">
+      <img class="journal__shot" src="landing/img/ui-colour.webp" width="950" height="633" alt="A brand colour finding in preflight.: the suggested resolution and the buttons for a person to accept the difference or replace the asset" loading="lazy">
+      <img class="journal__shot" src="landing/img/ui-reverified.webp" width="950" height="633" alt="After a correction, preflight. shows Re-verified: the corrected sentence is no longer reported" loading="lazy">
+      <span class="pip-face journal__pip" aria-hidden="true"><span class="pip-slot" id="journal-pip" data-pip="inspecting"></span></span>
+    </div>
+    <ol class="journal__list" data-8b-items data-8b-fixed="4">
+      <li class="story" data-pip-target="journal-pip" data-pip-state="inspecting"><p class="m-text-6 story__meta"><span>Step 1</span> · Evidence</p><h3 class="m-text-7">Every finding shows what it found</h3><p class="m-text story__text">The sentence from your content sits beside the approved passage, with the differing words highlighted. Example from the product’s demo data: “Tickets are refundable at any time” against “only up to 24 hours before the visit”.</p></li>
+      <li class="story" data-pip-target="journal-pip" data-pip-state="thinking"><p class="m-text-6 story__meta"><span>Step 2</span> · Suggested correction</p><h3 class="m-text-7">A correction that uses only the approved words</h3><p class="m-text story__text">preflight. proposes corrected wording. You can edit it before anything changes, and it is built from the approved passage, not invented.</p></li>
+      <li class="story" data-pip-target="journal-pip" data-pip-state="awaiting"><p class="m-text-6 story__meta"><span>Step 3</span> · A person decides</p><h3 class="m-text-7">Apply it, accept the difference, or replace the asset</h3><p class="m-text story__text">preflight. does not change your files and does not approve on its own. Every finding waits for a decision.</p></li>
+      <li class="story" data-pip-target="journal-pip" data-pip-state="celebrate"><p class="m-text-6 story__meta"><span>Step 4</span> · Re-verified</p><h3 class="m-text-7">The checks run again</h3><p class="m-text story__text">After you apply a correction, the checks run again. The finding is marked Re-verified only when it is no longer reported. Otherwise it stays open.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- faq: questions and answers (native <details>) -->
+<section id="faq" data-8b-section="faq" aria-labelledby="faq-title">
+  <h2 class="m-text-3 faq__title" id="faq-title" data-8b-motion="rise">Good questions<span class="m-dot" aria-hidden="true"></span></h2>
+  <div class="faq__list" data-8b-items>
+    <details class="faq__item"><summary class="m-text-7">Who approves the content?<span class="faq__mark" aria-hidden="true"></span></summary><p class="m-text faq__answer">A person. preflight. finds mismatches and shows its evidence. It proposes corrections, but it does not publish, change your files or approve anything on its own.</p></details>
+    <details class="faq__item"><summary class="m-text-7">What reads what?<span class="faq__mark" aria-hidden="true"></span></summary><p class="m-text faq__answer">Gemini reads and compares images. OpenAI reviews meaning. A deterministic engine verifies facts against your approved sources. Colour is measured from the pixels, not guessed.</p></details>
+    <details class="faq__item"><summary class="m-text-7">Does it identify fonts in images?<span class="faq__mark" aria-hidden="true"></span></summary><p class="m-text faq__answer">No. Fonts are not identified from images. If a typeface cannot be confirmed, preflight. says so and leaves it for a person.</p></details>
+    <details class="faq__item"><summary class="m-text-7">Which files can I add?<span class="faq__mark" aria-hidden="true"></span></summary><p class="m-text faq__answer">PDF, PowerPoint, HTML, plain text, PNG, JPEG and WebP, as approved sources or as content to verify. You can also paste text.</p></details>
+    <details class="faq__item"><summary class="m-text-7">Is what I see on this page real output?<span class="faq__mark" aria-hidden="true"></span></summary><p class="m-text faq__answer">The animations, mock documents and Pip’s poses on this page illustrate how preflight. behaves. They are not customer results. The product screenshots are from the app, using demo data.</p></details>
+  </div>
+</section>
+
+<!-- contact: publish with confidence: a readiness verdict panel with three illustrative states (animation: scene:contact) -->
+<section id="contact" data-8b-section="contact" aria-labelledby="contact-title">
+  <h2 class="m-text-3 contact__title" id="contact-title" style="--len:23"><span class="contact__voice">Publish with confidence</span><span class="m-dot" aria-hidden="true"></span></h2>
+  <div class="contact__grid">
+    <div class="contact__info">
+      <p class="m-text-5 contact__lead">Before anything goes out, see where you stand. preflight. gives a plain verdict, and names any check that could not run instead of counting it as passed.</p>
+      <div class="contact__actions">
+        <a class="m-btn" href="/signup"><span class="m-btn__label">Start for free</span></a>
+        <a class="m-btn-2" href="/login" style="box-shadow: var(--shadow-3)"><span class="m-btn__label">Log in</span></a>
+      </div>
+      <figure class="contact__shot"><img src="landing/img/ui-readiness.webp" width="950" height="350" alt="The preflight. publication readiness panel listing fixed rules, meaning, visual and not-checked results" loading="lazy"><figcaption class="m-text-6">A real screen from the app, with demo data.</figcaption></figure>
+    </div>
+    <div class="verdict m-surface" role="group" aria-label="Three example readiness verdicts">
+      <div class="verdict__head"><h3 class="m-text-7">Publication readiness</h3><span class="m-badge ill-note">Illustrated examples</span></div>
+      <div class="verdict__row"><span class="pip-face verdict__face" aria-hidden="true"><span class="pip-slot" data-pip="idle" data-pip-view="celebrate"></span></span><div class="verdict__text"><h4 class="m-text-7">Approved checks passed</h4><p class="m-text">Nothing is open. A person can now approve.</p><span class="m-badge verdict__state">✓ Ready for approval</span></div></div>
+      <div class="verdict__row"><span class="pip-face verdict__face" aria-hidden="true"><span class="pip-slot" data-pip="idle" data-pip-view="concerned"></span></span><div class="verdict__text"><h4 class="m-text-7">Findings need review</h4><p class="m-text">Each open finding shows its evidence and waits for a decision.</p><span class="m-badge verdict__state">! Open findings</span></div></div>
+      <div class="verdict__row"><span class="pip-face verdict__face" aria-hidden="true"><span class="pip-slot" data-pip="idle" data-pip-view="uncertain"></span></span><div class="verdict__text"><h4 class="m-text-7">Checks incomplete</h4><p class="m-text">A check that could not run is named, and never counted as passed.</p><span class="m-badge verdict__state">○ Not checked</span></div></div>
+    </div>
+  </div>
 </section>
 </main>
-<footer class="footer"><div class="wrap footer-top"><a href="#top" class="brand brand-logo"><img src="brand/preflight-logo.webp" width="960" height="188" alt="preflight."></a><p>Built for the Content, Reimagined! Trust challenge.</p><a href="#demo">Try the demo</a></div><div class="wordmark" aria-hidden="true">preflight.</div><div class="wrap legal"><span>© 2026 Content Preflight · prototype</span><span>Motion foundation: <a href="https://github.com/MiddleSugar7000/lumen-saas-landing-page-template" target="_blank" rel="noopener">Lumen by Vantle</a> · <a href="LICENSE" target="_blank">MIT licence</a></span></div></footer>
-<script src="vendor/gsap/gsap.min.js" defer></script>
-<script src="vendor/gsap/ScrollTrigger.min.js" defer></script>
-<script src="vendor/gsap/SplitText.min.js" defer></script>
-<script src="vendor/lenis/lenis.min.js" defer></script>
-<script type="module" src="js/scene-loader.js"></script>
-<script src="js/motion.js" defer></script>
-<script src="js/model.js" defer></script>
-<script src="js/demo.js" defer></script>
-<dialog id="studio" aria-labelledby="studio-title" data-lenis-prevent>
-<aside class="app-side" id="app-side" aria-label="Workspace navigation">
-  <div class="app-brand"><img class="logo-full" src="brand/preflight-logo.webp" width="960" height="188" alt="preflight."><img class="logo-icon" src="brand/preflight-icon.png" width="443" height="512" alt="preflight."></div>
-  <nav class="app-nav" aria-label="Workspace">
-    <button type="button" data-nav="audit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New audit</span></button>
-    <button type="button" data-nav="sources"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 11l2.2 2.2L15.5 9"/></svg><span>Approved sources</span></button>
-    <button type="button" data-nav="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c-3 0-5.5 2.4-5.5 5.4 0 2.2 1.3 3.5 2.3 4.6.7.8 1.2 1.4 1.2 2.3v.7h4v-.7c0-.9.5-1.5 1.2-2.3 1-1.1 2.3-2.4 2.3-4.6 0-3-2.5-5.4-5.5-5.4ZM10 19.5h4M10.7 21.5h2.6"/></svg><span>Brand guidelines</span></button>
-      <button type="button" data-nav="findings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3M4 12h3M4 18h3M11 6h9M11 12h9M11 18h9"/></svg><span>Findings</span><span class="count" id="nav-count" aria-label="open items"></span></button>
-    <button type="button" data-nav="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H10l-5 4z"/><path d="M9 10h6"/></svg><span>Ask Pip</span></button>
-  </nav>
-  <div class="app-side-foot">
-    <button type="button" id="replay-intro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4h4"/></svg><span>Show the introduction</span></button>
-    <button type="button" id="side-collapse" aria-label="Collapse sidebar" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Collapse</span></button>
+
+<!-- footer: final call to action "Ready?" with Pip in the round full stop, link columns, copyright, credits (animation: scene:footer) -->
+<footer id="footer" data-8b-section="footer">
+  <p class="m-text-2 footer__bye" style="--len:6"><span class="footer__word">Ready?</span><span class="footer__period" aria-hidden="true"><span class="footer__aperture"><span class="pip-slot hero__pip" data-pip="idle" data-pip-view="celebrate"></span><span class="footer__tint"></span></span></span></p>
+  <div class="footer__cta">
+    <a class="m-btn" href="/signup"><span class="m-btn__label">Start for free</span></a>
+    <a class="m-btn-2" href="/login"><span class="m-btn__label">Log in</span></a>
+    <p class="m-text">Create freely. Publish confidently.</p>
   </div>
-</aside>
-<div class="app-main">
-<header class="studio-bar"><button type="button" id="nav-toggle" aria-controls="app-side" aria-expanded="false">Menu</button><div><small>Content Preflight</small><h2 id="studio-title">Review workspace</h2></div><button id="close-studio" aria-label="Close workspace">Close ×</button></header>
-<div class="studio-body"><div class="guide"><span class="pip" aria-hidden="true"><i></i></span><div class="guide-text"><p id="guide-title"></p><span role="status" id="guide">Choose your documents.</span></div></div>
-<div id="studio-error" role="alert"></div><div id="studio-view"></div></div>
-</div></dialog>
-<script type="module" src="js/workspace.js"></script></body>
+  <div class="footer__grid">
+    <div class="footer__brand">
+      <img src="landing/img/preflight-logo-light.webp" width="480" height="94" alt="preflight.">
+      <p class="m-text-6">The animations, mock documents and Pip’s poses on this page are illustrations of how preflight. behaves, not real results.</p>
+    </div>
+    <nav class="footer__col" aria-label="Footer">
+      <p class="m-text-6 footer__label">Explore</p>
+      <a class="m-link-2" href="#method">How it works</a>
+      <a class="m-link-2" href="#studio">Meet Pip</a>
+    </nav>
+    <div class="footer__col">
+      <p class="m-text-6 footer__label">Account</p>
+      <a class="m-link-2" href="/login">Log in</a>
+      <a class="m-link-2" href="/signup">Sign up</a>
+    </div>
+  </div>
+  <div class="footer__legal m-text-6"><p>© 2026 preflight. · Design: <a href="https://8b.com/" style="color:inherit" data-8b-credit>8B</a></p><p>Layout motion kit: Onda by 8B, MIT license (see landing/LICENSE-onda).</p></div>
+</footer>
+
+<script type="module" src="landing/pip-landing.js"></script>
+<script data-8b-part="8b">
+(() => {
+const root = document.documentElement;
+const live = matchMedia('(prefers-reduced-motion: no-preference)').matches
+&& CSS.supports('animation-timeline: view()') && CSS.supports('order: sibling-index()');
+const ready = fn => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn, { once: true }) : fn();
+const sheet = css => { const s = new CSSStyleSheet(); s.replaceSync(css); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; };
+const guard = (name, fn) => { try { fn(); } catch (error) { console.error(`[8b] ${name} failed`, error); } };
+const measures = new Set();
+let queued = false;
+const measure = fn => { measures.add(fn); guard('measure', fn); };
+const remeasure = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; measures.forEach(fn => guard('measure', fn)); }); };
+const box = element => {
+if (!(element instanceof HTMLElement)) { const r = element.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; }
+let x = 0, y = 0, node = element;
+while (node) { x += node.offsetLeft; y += node.offsetTop; node = node.offsetParent; }
+return { x, y, w: element.offsetWidth, h: element.offsetHeight };
+};
+let settled;
+window.motionReady = new Promise(resolve => { settled = resolve; });
+
+ready(() => {
+if (live) guard('copies', () => document.querySelectorAll('[data-8b-copies]').forEach(element => {
+const [count, mode] = element.getAttribute('data-8b-copies').trim().split(/\s+/);
+const n = Math.max(0, parseInt(count, 10) || 0);
+const sources = mode === 'children' ? [...element.children] : [element];
+const clean = copy => {
+copy.removeAttribute('data-8b-copies');
+copy.setAttribute('aria-hidden', 'true');
+copy.setAttribute('inert', '');
+copy.classList.add('is-copy');
+[copy, ...copy.querySelectorAll('[id]')].forEach(node => node.removeAttribute('id'));
+[copy, ...copy.querySelectorAll('[data-8b-box]')].forEach(node => node.removeAttribute('data-8b-box'));
+copy.querySelectorAll('img').forEach(img => { img.alt = ''; img.removeAttribute('fetchpriority'); });
+if (copy.tagName === 'IMG') { copy.alt = ''; copy.removeAttribute('fetchpriority'); }
+};
+sources.forEach(source => { source.style.setProperty('--copy', 0); source.style.setProperty('--copies', n); });
+let anchor = element;
+for (let k = 1; k <= n; k++) {
+const made = sources.map(source => { const copy = source.cloneNode(true); clean(copy); copy.style.setProperty('--copy', k); return copy; });
+if (mode === 'children') element.append(...made);
+else { anchor.after(made[0]); anchor = made[0]; }
+}
+}));
+
+new ResizeObserver(remeasure).observe(document.body);
+document.fonts.ready.then(remeasure);
+addEventListener('load', remeasure);
+
+guard('box', () => {
+const boxes = [...document.querySelectorAll('[data-8b-box]')];
+measure(() => {
+const writes = [[root, '--doc-h', root.scrollHeight + 'px']], bases = new Map();
+for (const element of boxes) {
+const section = element.closest('[data-8b-section]') || root;
+if (!bases.has(section)) bases.set(section, box(section));
+const own = box(element), base = bases.get(section);
+const values = { x: own.x - base.x, y: own.y - base.y, px: own.x, py: own.y, w: own.w, h: own.h, cw: element.clientWidth, ch: element.clientHeight, sw: element.scrollWidth, sh: element.scrollHeight };
+for (const token of element.getAttribute('data-8b-box').trim().split(/\s+/)) {
+const [name, where] = token.split('@');
+const target = where === 'section' ? section : where === 'html' ? root : element;
+for (const [key, value] of Object.entries(values)) {
+const rounded = Math.round(value * 100) / 100;
+writes.push([target, `--${name}-${key}`, rounded + 'px'], [target, `--${name}-${key}-n`, rounded]);
+}
+}
+}
+for (const [target, name, value] of writes) target.style.setProperty(name, value);
+});
+});
+
+if (live && matchMedia('(pointer: fine)').matches) guard('wheel', () => {
+let target = scrollY, current = scrollY, last = 0, running = false;
+const inner = (node, dy) => {
+for (; node && node !== document.body && node !== root; node = node.parentElement) {
+if (!/(auto|scroll)/.test(getComputedStyle(node).overflowY) || node.scrollHeight <= node.clientHeight) continue;
+if (dy > 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 1 : node.scrollTop > 0) return true;
+}
+return false;
+};
+const step = now => {
+current += (target - current) * (1 - Math.exp(-5.3 * Math.min(0.05, (now - last) / 1000)));
+last = now;
+if (Math.abs(target - current) < 0.5) current = target;
+scrollTo({ top: current, behavior: 'instant' });
+if (current !== target) requestAnimationFrame(step); else running = false;
+};
+addEventListener('wheel', event => {
+if (event.ctrlKey || document.querySelector(':popover-open') || Math.abs(event.deltaX) > Math.abs(event.deltaY) || inner(event.target, event.deltaY)) return;
+event.preventDefault();
+if (!running) target = current = scrollY;
+const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? innerHeight : 1;
+target = Math.max(0, Math.min(root.scrollHeight - innerHeight, target + event.deltaY * unit * 0.95));
+if (!running) { running = true; last = performance.now(); requestAnimationFrame(step); }
+}, { passive: false });
+});
+
+if (live) guard('enter', () => {
+const at = element => { const own = parseFloat(element.getAttribute('data-8b-enter')); return own >= 0 && own <= 100 ? own / 100 : 0.88; };
+let pending = [...document.querySelectorAll('[data-8b-motion]')].map(element => ({ element, y: 0, at: at(element), back: /\btoggle\b/.test(element.getAttribute('data-8b-enter')) }));
+let checking = false;
+const check = () => {
+checking = false;
+pending = pending.filter(item => { const out = item.y >= scrollY + innerHeight * item.at; item.element.classList.toggle('is-in', !out); return out || item.back; });
+};
+const queue = () => { if (!checking) { checking = true; requestAnimationFrame(check); } };
+measure(() => { pending.forEach(item => { item.y = box(item.element).y; }); queue(); });
+addEventListener('scroll', queue, { passive: true });
+});
+
+if (live) guard('split', () => {
+sheet('[data-8b-split=lines]>.line{display:block;overflow:clip;padding-block:.12em;margin-block:-.12em}[data-8b-split=lines]>.line:not(:last-child){margin-bottom:0}[data-8b-split=lines]>.line+.line{margin-top:-.24em}.line+.line>.line__in{text-indent:0}:where(h1,h2,h3,h4,h5,h6,p,div,blockquote,figcaption,dd,dt):where([data-8b-split="lines"]:has(>.line)){display:flow-root}.line__in{display:block}.kit-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}');
+const sources = new WeakMap(), widths = new WeakMap(), segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const span = (className, text) => { const element = document.createElement('span'); element.className = className; if (text != null) element.textContent = text; return element; };
+const split = element => {
+const mode = element.getAttribute('data-8b-split'), again = sources.has(element);
+if (again) element.innerHTML = sources.get(element); else sources.set(element, element.innerHTML);
+const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT), texts = [];
+while (walker.nextNode()) texts.push(walker.currentNode);
+let index = 0;
+for (const node of texts) {
+const fragment = document.createDocumentFragment();
+for (const piece of node.data.split(/(\s+)/)) {
+if (!piece) continue;
+if (/^\s+$/.test(piece)) { fragment.append(piece); continue; }
+const word = span('w');
+if (mode === 'chars') {
+word.setAttribute('aria-hidden', 'true');
+for (const part of segmenter.segment(piece)) { const c = span('c', part.segment); c.style.setProperty('--i', index++); word.append(c); }
+} else { word.textContent = piece; if (mode === 'words') word.style.setProperty('--i', index++); }
+fragment.append(word);
+}
+node.replaceWith(fragment);
+}
+if (mode === 'chars') element.append(span('kit-sr', element.textContent.replace(/\s+/g, ' ').trim()));
+if (mode === 'lines') {
+const lines = [];
+let top = null;
+for (const child of [...element.childNodes]) {
+const probe = child.nodeType === 1 ? child : null;
+const y = probe ? probe.getBoundingClientRect().top : top;
+if (probe && (top === null || Math.abs(y - top) > 2)) { lines.push([]); top = y; }
+if (!lines.length) lines.push([]);
+lines.at(-1).push(child);
+}
+lines.forEach((nodes, i) => { const line = span('line'), inner = span('line__in'); line.style.setProperty('--i', i); nodes[0].before(line); inner.append(...nodes); line.append(inner); });
+index = lines.length;
+widths.set(element, element.clientWidth);
+}
+element.style.setProperty('--n', index);
+if (again) element.getAnimations({ subtree: true }).forEach(animation => { if (animation.timeline === document.timeline) try { animation.finish(); } catch {} });
+};
+const pending = [];
+let busy = false;
+const drain = () => {
+if (busy) return;
+const element = pending.shift();
+if (!element) return;
+busy = true;
+setTimeout(() => { guard('split', () => split(element)); busy = false; drain(); }, 0);
+};
+const near = new IntersectionObserver(entries => entries.forEach(entry => { if (!entry.isIntersecting) return; near.unobserve(entry.target); pending.push(entry.target); drain(); }), { rootMargin: '100% 0px' });
+document.fonts.ready.then(() => document.querySelectorAll('[data-8b-split]').forEach(element => near.observe(element)));
+measures.add(() => document.querySelectorAll('[data-8b-split="lines"]').forEach(element => { if (sources.has(element) && widths.get(element) !== element.clientWidth) { pending.push(element); drain(); } }));
+});
+
+if (live) guard('loops', () => {
+sheet('[data-8b-off],[data-8b-off]::before,[data-8b-off]::after{animation-play-state:paused!important}');
+const seen = new Set(), loops = new Map(), started = new Set();
+let looking = false;
+const watch = new IntersectionObserver(entries => {
+entries.forEach(entry => entry.isIntersecting ? seen.add(entry.target) : seen.delete(entry.target));
+loops.forEach((section, element) => element.toggleAttribute('data-8b-off', !seen.has(element) && !seen.has(section)));
+});
+const look = animations => animations.forEach(animation => {
+const element = animation.effect?.target;
+if (!element || loops.has(element) || animation.timeline !== document.timeline || animation.effect.getTiming().iterations !== Infinity) return;
+const section = element.closest('[data-8b-section],section,header,footer') || element;
+loops.set(element, section); watch.observe(element); watch.observe(section);
+});
+look(document.getAnimations());
+addEventListener('load', () => look(document.getAnimations()));
+document.addEventListener('animationstart', event => {
+started.add(event.target);
+if (!looking) { looking = true; requestAnimationFrame(() => { looking = false; started.forEach(element => look(element.getAnimations({ subtree: true }))); started.clear(); }); }
+}, true);
+});
+
+document.querySelectorAll('[data-8b-bar~="hide"]').forEach(bar => guard('bar', () => {
+let after = 0, last = scrollY, travel = 0, frame = 0;
+measure(() => {
+const value = (bar.getAttribute('data-8b-bar-after') || '0px').trim();
+if (/h$/.test(value)) after = parseFloat(value) * bar.offsetHeight;
+else if (/px$|^\d/.test(value)) after = parseFloat(value);
+else { const element = document.querySelector(value); after = element ? box(element).y + element.offsetHeight - bar.offsetHeight : 0; }
+});
+const update = () => {
+frame = 0;
+const y = scrollY, dy = y - last;
+last = y;
+if (y <= after || document.querySelector(':popover-open')) { bar.removeAttribute('data-8b-hidden'); travel = 0; return; }
+if (Math.sign(dy) !== Math.sign(travel)) travel = 0;
+travel += dy;
+if (travel > 6) bar.setAttribute('data-8b-hidden', '');
+else if (travel < -6) bar.removeAttribute('data-8b-hidden');
+};
+addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true });
+bar.addEventListener('focusin', () => bar.removeAttribute('data-8b-hidden'));
+update();
+}));
+
+document.addEventListener('click', event => {
+const link = event.target.closest?.('a[href]');
+const open = link?.closest(':popover-open');
+if (open) open.hidePopover();
+});
+
+if (live) document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(settled))); else settled();
+});
+})();
+</script>
+</body>
 </html>

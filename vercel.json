@@ -1,1 +1,24 @@
-{"framework":null,"buildCommand":"npm run build","outputDirectory":"public-build"}
+{
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "public-build",
+  "functions": {
+    "api/[...path].mjs": { "maxDuration": 60, "memory": 1024, "includeFiles": "server/**" }
+  },
+  "rewrites": [
+    { "source": "/login", "destination": "/auth.html" },
+    { "source": "/signup", "destination": "/auth.html" },
+    { "source": "/forgot-password", "destination": "/auth.html" },
+    { "source": "/reset-password", "destination": "/auth.html" },
+    { "source": "/auth/callback", "destination": "/auth.html" },
+    { "source": "/app", "destination": "/app.html" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+      { "key": "X-Frame-Options", "value": "DENY" }
+    ] },
+    { "source": "/api/(.*)", "headers": [ { "key": "Cache-Control", "value": "no-store" } ] }
+  ]
+}
