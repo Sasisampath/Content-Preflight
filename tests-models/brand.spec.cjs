@@ -64,10 +64,10 @@ test("a DESIGN.md and an approved logo are imported, reviewed, saved, and surviv
   await expect(studio.locator(".bf-logos li")).toHaveCount(1);
   await shot(page, info, "03-draft-for-review");
   // Nothing is used until approved: no saved brand yet.
-  expect(await page.evaluate(() => localStorage.getItem("preflight.brand.v1"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith("preflight.brand.v1")) || "preflight.brand.v1"))).toBeNull();
   await studio.getByRole("button", { name: "Save approved guidelines" }).click();
   await expect(studio.locator(".bf-saved")).toBeVisible();
-  const stored = JSON.parse(await page.evaluate(() => localStorage.getItem("preflight.brand.v1")));
+  const stored = JSON.parse(await page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith("preflight.brand.v1")) || "preflight.brand.v1")));
   expect(stored.profiles[0].name).toBe("Tidewell"); expect(stored.profiles[0].colors).toHaveLength(4); expect(stored.profiles[0].rev).toBe(1);
   await shot(page, info, "04-saved");
   await page.reload();
@@ -82,12 +82,12 @@ test("a file that is not a usable brand guide is refused clearly, and nothing is
   await nav(studio, info, "brand");
   await studio.locator("#brand-files").setInputFiles({ name: "DESIGN.md", mimeType: "text/markdown", buffer: Buffer.from("---\ncolors: [unclosed\n---\nhello") });
   await expect(studio.locator(".brand-note, .bf-problem, [role=alert]").first()).toContainText(/Nothing usable was found|could not be read/i);
-  expect(await page.evaluate(() => localStorage.getItem("preflight.brand.v1"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith("preflight.brand.v1")) || "preflight.brand.v1"))).toBeNull();
   // A missing name and a bad HEX are caught before saving.
   await studio.getByRole("button", { name: "Start from scratch" }).click();
   await studio.getByRole("button", { name: "Save approved guidelines" }).click();
   await expect(studio.locator(".bf-problem")).toContainText("Give the brand a name");
-  expect(await page.evaluate(() => localStorage.getItem("preflight.brand.v1"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith("preflight.brand.v1")) || "preflight.brand.v1"))).toBeNull();
 });
 
 test("brand findings: only real problems, real evidence, no false alarms, then replace, revise and re-verify", async ({ page }, info) => {
@@ -145,7 +145,7 @@ test("brand findings: only real problems, real evidence, no false alarms, then r
   await tone.fill("Plain, warm and specific. Never boastful.");
   await studio.getByRole("button", { name: "Save approved guidelines" }).click();
   await expect(studio.locator(".bf-saved")).toBeVisible();
-  expect(JSON.parse(await page.evaluate(() => localStorage.getItem("preflight.brand.v1"))).profiles[0].rev).toBe(2);
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith("preflight.brand.v1")) || "preflight.brand.v1"))).profiles[0].rev).toBe(2);
   await nav(studio, info, "findings");
   await settled(studio);
   await studio.getByRole("tab", { name: /Brand consistency/ }).click();
